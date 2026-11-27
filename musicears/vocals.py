@@ -211,7 +211,7 @@ def _model(device):
     return _whisper
 
 
-def lyrics(vocal, sr, language=None, device="cuda", clips=None, seed=0):
+def lyrics(vocal, sr, language=None, device="cuda", clips=None, seed=0, vad=True):
     """Speech recognition on a vocal stem. clips=None: one pass over the whole stem with Whisper's speech
     detector (it drops repeated lines: three sung repeats of a line came out once). clips=[(start, end)] (from
     phrases() and voiced_clips()): each phrase decoded in its own window without the previous text as prompt
@@ -231,7 +231,7 @@ def lyrics(vocal, sr, language=None, device="cuda", clips=None, seed=0):
                                       condition_on_previous_text=False,
                                       clip_timestamps=[float(x) for c in clips for x in c])
     else:
-        segs, info = model.transcribe(y, language=language, beam_size=5, word_timestamps=True, vad_filter=True,
+        segs, info = model.transcribe(y, language=language, beam_size=5, word_timestamps=True, vad_filter=vad,
                                       condition_on_previous_text=False)
     out = []
     for s in segs:

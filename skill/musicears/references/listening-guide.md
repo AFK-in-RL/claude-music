@@ -260,7 +260,10 @@ Read lyrics as "the recognition reads ...", never as the official text. Known fa
   use the melody and form sections. Missing words are the main error in English (17% of the sung words were
   missing, against 4% in German); in the worst songs whole verses were absent. Decoding the missing phrases a
   second time (sung phrases that got no word) was tested and not adopted: 0.238 -> 0.234 overall, but better on
-  one half of the songs and worse on the other.
+  one half of the songs and worse on the other. Replacing Whisper's speech detector with the sung phrases
+  (silence elsewhere) helped English (0.31 -> 0.24) but hurt the other languages (German 0.13 -> 0.24) and was
+  inconsistent between halves even for English, so it was not adopted either: the missing words are a limit of
+  the recogniser on singing.
 - Invented text where nobody sings clearly: "Thank you for watching" on a held final note; "Thank you." in
   instrumental gaps when stretches without voice were sent to the recogniser.
 - Syllable singing ("la la la") can give nothing at all or a long loop; segments with very repetitive text are
