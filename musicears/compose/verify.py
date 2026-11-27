@@ -1,7 +1,7 @@
 """Close the loop: listen to the rendered mix with the analysis models and compare what was heard with what the
 score intended.
 
-  python -u -m musicears.compose.verify <piece.py>      (after build; runs musicears.listen in .venv_models)
+  python -u -m musicears.compose.verify <piece.py>      [--out DIR]   (after build; runs musicears.listen in .venv_models)
 
 Checks (thresholds are what a listener-model pipeline achieved on clean synthetic music, see docs):
   beats      beat-time F-measure (70 ms) against the score's beats, at the tracker's best metrical level
@@ -12,7 +12,7 @@ Checks (thresholds are what a listener-model pipeline achieved on clean syntheti
 """
 import json, os, re, runpy, subprocess, sys
 import numpy as np
-from ..paths import WORK, models_python
+from ..paths import models_python
 from . import theory as th
 from .render import events, SR
 
@@ -39,10 +39,10 @@ def _majmin_label(lab):
     return th.pc_of(root), ("min" if q.startswith("min") else "maj" if not q.startswith(("dim", "aug", "sus")) else "other")
 
 
-def verify(piece_path):
+def verify(piece_path, out=None):
+    from .build import out_dir
     sc = runpy.run_path(os.path.abspath(piece_path))["score"]()
-    stem = re.sub(r"[^A-Za-z0-9_-]+", "_", os.path.splitext(os.path.basename(piece_path))[0])
-    out = os.path.join(WORK, "compose", stem)
+    out = out_dir(piece_path, out)
     mixwav, ldir = os.path.join(out, "mix.wav"), os.path.join(out, "listen")
     if not os.path.exists(mixwav):
         raise SystemExit(f"{mixwav} missing: run musicears.compose.build first")
@@ -137,4 +137,6 @@ def verify(piece_path):
 
 
 if __name__ == "__main__":
-    verify(sys.argv[1])
+    a = sys.argv[1:]
+    o = a[a.index("--out") + 1] if "--out" in a else None
+    verify([x for x in a if x != "--out" and x != o][0], o)

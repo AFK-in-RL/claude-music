@@ -1,0 +1,71 @@
+# Orchestral and film score
+
+## Sections, roles and registers (sounding pitch)
+
+| section | instruments (registry names) | typical role | sweet spot |
+|---|---|---|---|
+| strings | violin (x2 parts), viola, cello, contrabass; strings / slow strings for pads | melody, counter, harmony, bass | vln G4-A6, vla C4-E5, vc C3-A4, cb E1-D3 |
+| woodwinds | flute, piccolo, oboe, english horn, clarinet, bassoon | melody colour, doubling, inner lines | fl D5-C7, ob D5-D6, cl G3-C6, bsn Bb1-F4 |
+| brass | horn, trumpet, trombone, tuba, brass section | warmth (horns), fanfare and climax (trumpets), weight (trombones, tuba) | hn F3-F5, tpt C4-C6, tbn A2-F4, tba D1-C3 |
+| percussion | timpani, orchestra kit (bass_drum, cymbals, suspended), glockenspiel, tubular bells, harp, celesta | punctuation, colour | timp tonic and dominant |
+
+Write separate parts for violin 1 and violin 2 (both `violin`): the registry marks violin as one-note, and two
+real lines are better than a chord in one part. Use `strings` (section patch) for sustained pads and chords.
+
+## Textures that make it sound orchestral
+
+- **Melody + counter + pad + bass** is the minimum. Put the counter-melody in a different register from the
+  melody (cello under a violin tune, horn under flute) and let it move when the melody holds.
+- **Doubling**: melody in octaves (violins 1+2 an octave apart, or flute an octave above oboe) for climaxes;
+  unison doubling (violin + flute) for colour. Mark intended doublings so parallel-octave warnings make sense.
+- **Inner voices move**: write viola/second violin lines with suspensions (hold a chord tone into the next chord,
+  resolve down a step) instead of block chords.
+- **Ostinato**: repeated short figure in strings (e.g. `pt.comp(..., "arp")` on viola, or written 16ths in
+  violin 2) under a slow melody builds tension.
+- **Orchestration by section**: present the theme in one colour (solo oboe over strings), repeat it in another
+  (horns over string tremolo), and the climax in tutti (violins + flutes in octaves, brass chords, timpani rolls).
+
+## Harmony
+
+- Diatonic with secondary dominants (V/V, V/vi) and borrowed chords from the parallel minor (bVI, bVII, iv in
+  major) for the film sound; chromatic mediants (C -> Ab, C -> E) for wonder or menace.
+- Pedal points in the bass under changing harmony (contrabass + timpani on the tonic) at openings and endings.
+- Modulate between sections: up a step (with the new V7 the bar before) or to the relative key.
+- Suspensions (4-3, 9-8) in the strings at cadences.
+
+## Dynamics and shape
+
+- Plan an arc: p opening -> mf development -> ff climax about two thirds through -> p ending. Use `dyn` on
+  sustained parts for crescendo and diminuendo; raise velocities with the arc on short-note parts.
+- Swells on long notes: `p.dyn(b, b+2, "p", "mf")` then back down.
+- Tempo: `s.tempo(..., ramp=True)` for ritardando at the end of sections; a brief accelerando into a climax.
+
+## Patterns
+
+```python
+pt.comp(vla, chords, "arp", "C4", "E5")              # moving inner voice
+pt.comp(strings, chords, "pad", "G3", "D5")          # sustained bed (strings or slow strings)
+pt.bass(cb, chords, "root", "E1", "D3")
+timp.line(s.bar(16), "D2:.25 D2:.25 D2:.25 D2:.25 A1:1 D2:2")   # timpani roll-ish and cadence
+hn.line(..., "D4:2 F4:1 A4:1 | G4:3 r:1")             # horn counter-melody
+s.part("cymbals", "orchestra kit", role="perc").line(s.bar(17), "cymbals:4")
+```
+
+## Mixing
+
+Melody 0 LU; counter -4; strings pad -9 to -10; brass chords -6 at climaxes (set `level`); timpani and cymbals
+-9; harp/celesta colour -8. Reverb higher than for pop (0.3-0.4 sends): orchestral music lives in a hall.
+
+## Pitfalls with the default sounds
+
+- General MIDI violin is quiet and thin; the mixer compensates, but avoid exposed solo violin in its low
+  register. Strings section (`strings`) sounds fuller.
+- Fast passages in brass and slow-attack strings smear: keep fast figures in woodwinds, harp, piano, or pizzicato.
+- Contrabass below E1 does not exist; tuba below D1 is mud.
+
+## Verify tips
+
+Orchestral music without drums can give weak downbeat scores (the tracker cannot find bar starts). If that
+matters (dance-like pieces), mark downbeats: bass and timpani on beat 1, harmonic changes on bar lines, accents
+on downbeats. Low melody recall usually means the melody sits under a louder pad in the same octave: move it up
+an octave, thin the pad, or raise its level.

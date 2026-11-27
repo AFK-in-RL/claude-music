@@ -2,24 +2,27 @@
 
   python -u -m musicears.compose.build <piece.py> [--sound FILE.sf2] [--force]
 
-The piece file defines `def score() -> Score`. Outputs go to work/compose/<file stem>/:
+The piece file defines `def score() -> Score`. Outputs go next to it, in <piece stem>.out/ (or --out DIR):
   score.mid, check.txt, stems/<part>.wav (16-bit), mix.wav (24-bit), mix.mp3, mix.txt (gains and loudness).
 Errors from the static checks stop the build unless --force is given.
 """
 import os, re, runpy, sys
 import numpy as np, soundfile as sf
-from ..paths import WORK
 from .check import check
 from .export import write_midi
 from .render import render
 from .mix import mix, write_mp3
 
 
-def build(piece_path, sound="GeneralUser-GS.sf2", force=False):
+def out_dir(piece_path, out=None):
+    stem = re.sub(r"[^A-Za-z0-9_-]+", "_", os.path.splitext(os.path.basename(piece_path))[0])
+    return os.path.abspath(out) if out else os.path.join(os.path.dirname(os.path.abspath(piece_path)), stem + ".out")
+
+
+def build(piece_path, sound="GeneralUser-GS.sf2", force=False, out=None):
     piece_path = os.path.abspath(piece_path)
     sc = runpy.run_path(piece_path)["score"]()
-    stem = re.sub(r"[^A-Za-z0-9_-]+", "_", os.path.splitext(os.path.basename(piece_path))[0])
-    out = os.path.join(WORK, "compose", stem); os.makedirs(os.path.join(out, "stems"), exist_ok=True)
+    out = out_dir(piece_path, out); os.makedirs(os.path.join(out, "stems"), exist_ok=True)
     issues = check(sc)
     lines = [f"{lvl.upper():5s} {msg}" for lvl, msg in issues]
     open(os.path.join(out, "check.txt"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
@@ -44,8 +47,9 @@ def build(piece_path, sound="GeneralUser-GS.sf2", force=False):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    snd = "GeneralUser-GS.sf2"
-    if "--sound" in args:
-        i = args.index("--sound"); snd = args[i + 1]; del args[i:i + 2]
+    opts = {}
+    for flag in ("--sound", "--out"):
+        if flag in args:
+            i = args.index(flag); opts[flag] = args[i + 1]; del args[i:i + 2]
     force = "--force" in args
-    build([a for a in args if a != "--force"][0], snd, force)
+    build([a for a in args if a != "--force"][0], opts.get("--sound", "GeneralUser-GS.sf2"), force, opts.get("--out"))

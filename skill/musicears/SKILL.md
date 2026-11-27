@@ -1,0 +1,94 @@
+---
+name: musicears
+description: Listen to and compose music. Turns audio (wav/mp3/mp4) into a text report and pictures Claude can read (tempo, meter, key, chords, notes per instrument, instrument tags, repeated sections) and lets Claude write multi-part scores in Python, render them with real instrument sounds, mix them, and check the result by listening back. Use this whenever the user shares or names an audio or video file with music, asks what a song or recording sounds like, its tempo, key, chords, melody, instruments, structure or arrangement, wants a transcription or a MIDI of a recording, or asks Claude to compose, arrange, orchestrate, harmonise, re-style or produce music of any kind (orchestral or film score, Japanese traditional or min'yo, jazz or big band, pop or electronic, marches, songs, game music), even if they do not mention tools, MIDI or this skill.
+---
+
+# musicears: listening to and writing music
+
+You cannot hear. This skill gives you two instruments that make up for it:
+
+- **Ears**: `musicears.listen` runs four analysis models over a recording and writes a plain-text report; `musicears.views` draws spectrogram images with one lane per semitone. You read these the way a musician reads a score and a spectrum analyser.
+- **Hands**: `musicears.compose` lets you write a score in Python, check it, render every part with a sound library, mix it, export MIDI and MP3, and then *listen to your own result* with the ears to see whether it came out as intended.
+
+Be honest about this in what you tell the user: you are reading measurements, not hearing. Say which conclusions come from strong evidence and which are guesses (see the reliability table below).
+
+Paths on this machine:
+- repository: `{{ROOT}}`
+- core Python (composing, images, rendering): `{{CORE_PY}}`
+- models Python (listening models, GPU): `{{MODELS_PY}}`
+
+Run every Python command with `-u` so progress lines appear. If an environment is missing, read `{{ROOT}}/README.md` (setup) instead of improvising installs.
+
+## Listening to a recording
+
+1. Make the report (about 1 minute per 3 minutes of audio on a GPU; stages are cached, so re-runs are fast):
+   ```
+   {{MODELS_PY}} -u -m musicears.listen <audio file> --out <project folder>/listen/<name>
+   ```
+   Video and mp3 work if soundfile/ffmpeg can read them; otherwise extract a wav first.
+2. Read `report.txt` **in full** before saying anything. It has: tempo (per 30 s, with metrical-level switches flagged), meter, key candidates and the pitch-class mix, instrument classes from the transcription, instrument tags per 4 bars, repeated sections (by melody line, pitch content and chords), then every bar with its chords and notes per instrument.
+3. Look before concluding when it matters: draw a zoomed image of the passage and read it.
+   ```
+   {{CORE_PY}} -u -m musicears.views <audio> <out prefix> <t0> <t1> --beats <listen dir>/beats.json
+   ```
+   Keep windows to about 8 seconds: the image is downscaled, and narrower windows resolve notes and slides. Lanes are labelled semitones; the lowest bright line of a harmonic stack is the note; wavy lines are vibrato; diagonal strokes are slides; vertical streaks are attacks.
+4. For a specific question about one passage ("what instrument plays at 1:19?"), tag just that segment:
+   ```
+   {{MODELS_PY}} -u -m musicears.segment <audio> <listen dir> <t0> <t1>
+   ```
+5. Answer with evidence: cite times, numbers and which model said what.
+
+Read `references/listening-guide.md` before your first analysis in a session. It explains each report section and the known failure modes; skipping it leads to confident wrong answers (for example a tempo off by 2x, or "clarinet" for an oboe).
+
+### How far to trust each part (measured on 9 blind synthetic songs and one 1940 recording)
+
+| Report item | Reliability | Notes |
+|---|---|---|
+| tempo, meter, key, chords (major/minor level), form | high (about 100% on clean music) | tempo may be at half or double the felt beat; static harmony makes chord repeats meaningless |
+| melody notes | moderate (60% of notes on an old recording; some instruments' lines are dropped) | confirm important passages in an image |
+| exact instrument names | low (about 60% for melody, near 0 for bass) | families are better; check timbre in images |
+| vocals present or not | weak evidence only | the transcription's "Singing Voice" class also catches trombone and cello |
+
+## Composing
+
+The workflow is plan -> write -> check -> build -> verify -> revise. Verification is the step that replaces your missing ears, so do not skip it.
+
+1. **Plan in words first**: form (sections and bar counts), key and modulations, tempo and meter, the harmonic plan, instrumentation with a role per part (melody, counter, harmony, pad, bass, drums, perc), and the dynamic shape. For a style, read the matching guide: `references/styles/orchestral.md`, `japanese.md`, `jazz.md`, `pop-electronic.md`.
+2. **Write `<name>.py`** in the user's project folder, defining `def score() -> Score`. The API is in `references/compose-api.md`; the short version:
+   ```python
+   from musicears.compose import Score, theory as th
+   def score():
+       s = Score("Title", bpm=96, meter=(4, 4), key="D minor", seed=1)
+       s.section("A", 0).section("B", s.bar(9))
+       prog = s.chords(0, "Dm:4 | Bb:4 | Gm7:2 A7:2 | Dm:4")           # intended harmony, checked later
+       v = s.part("violin", "violin", role="melody", pan=0.2)
+       v.line(0, "D5:1 E5:.5 F5:.5 A5:2 | G5:1.5 F5:.5 D5:2 | Bb4:1 C5:1 E5:2:s-1 | D5:4")
+       v.dyn(0, s.bar(4), "p", "mf")
+       ...
+       return s
+   ```
+   Write bar lines (`|`) in every line: the builder checks they land on bar boundaries, which catches miscounted durations immediately.
+3. **Build** (static checks, MIDI, stems, mix, mp3; outputs in `<name>.out/` next to the file):
+   ```
+   {{CORE_PY}} -u -m musicears.compose.build <name>.py
+   ```
+   Read `check.txt`. Errors (a one-note instrument playing chords) stop the build. Treat warnings as questions: parallel octaves may be an intended doubling; out-of-range notes are usually mistakes.
+4. **Verify by listening** (runs the listening models on the mix, so it uses the GPU for about a minute):
+   ```
+   {{CORE_PY}} -u -m musicears.compose.verify <name>.py
+   ```
+   Read `verify.txt`: beat and downbeat agreement, harmony match, pitch-class correlation, melody recall per section, and instrument tags. A LOW mark is a reason to look, not proof of a mistake:
+   - low melody recall: the melody is masked (too quiet, same octave as a pad) or in an awkward register;
+   - low harmony match: voicings or bass do not state the chord clearly (an inversion like F/C can be heard as another chord); the report names the chords that were misheard;
+   - low downbeats: bar starts are ambiguous (no drums, bass changing every two beats). Fine for a rubato piece; for dance-like music put the bass and accents on beat 1;
+   - low pitch correlation: wrong notes or a part far too loud.
+   Look at an image of the doubtful passage, fix the score, rebuild, verify again.
+5. **Deliver** the mp3 (and MIDI on request) and summarise honestly: what was checked and passed, what you could not check (how it actually sounds to a person), and the sound library's limits.
+
+Keep everything the user may want later (the .py score, outputs) in their project folder, not in a temp directory.
+
+## Limits to state plainly
+
+- The default sound library (GeneralUser GS) is demo quality; better libraries may be installed in `{{ROOT}}/ext/sounds` (see README). The render is only as realistic as the samples.
+- Analysis models were trained on Western recordings; Japanese instruments, old recordings and dense mixes are less reliable.
+- Verification checks that what you wrote is audible and coherent; it cannot judge whether it is beautiful. Say so instead of claiming it sounds good.

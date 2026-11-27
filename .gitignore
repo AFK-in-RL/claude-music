@@ -21,3 +21,6 @@ local/
 *.sf3
 *.ckpt
 *.pt
+
+# build outputs next to piece files
+*.out/

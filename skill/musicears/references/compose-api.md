@@ -1,0 +1,163 @@
+# musicears.compose API
+
+Contents: piece file · Score · Part · note text · theory · patterns · instruments and drums · mixing roles ·
+build and verify outputs · common errors · a complete example
+
+## Piece file
+
+A piece is a Python file with `def score() -> Score`. Time is measured in beats, one beat = one quarter note,
+whatever the meter (a 6/8 bar is 3 beats long). Use `s.bar(n)` to get the beat where bar n starts.
+
+## Score
+
+```python
+s = Score(title, bpm=120, meter=(4, 4), key="C major", seed=0)
+s.tempo(beat, bpm, ramp=False)   # ramp=True: tempo changes linearly from the previous point to this one
+s.meter(beat, num, den)          # e.g. s.meter(s.bar(17), 3, 4)
+s.key(beat, "F# minor")          # modulation marker (used for MIDI key signature; modes/Japanese: no signature)
+s.section("B", beat)             # named sections: used by mixing reports and verify (per-section melody recall)
+s.chords(beat0, "Dm7:2 G7:2 | Cmaj7:4")   # intended harmony; returns [(beat, symbol, beats)]; bar lines checked
+s.part(name, instrument, role=..., pan=0.0, reverb=0.25, level=None, vel=76, swing=None,
+       humanize_ms=6.0, humanize_vel=4.0)  # returns a Part
+s.bar(n), s.bar_len(beat), s.sec(beat), s.end, s.harmony_at(beat)
+s.swing = 0.62                   # global eighth-note swing ratio (0.5 straight, 0.67 triplet feel)
+```
+
+`seed` makes humanisation reproducible. Record the harmony with `s.chords` even when you write voicings by hand:
+the static checks and verify compare against it.
+
+## Part
+
+```python
+p.line(beat0, "C5:1 D5:.5 E5:.5 | G5:2 r:2", vel=None, transpose=0)  # returns the beat after the text
+p.add(beat, dur, pitch, vel=None, sound=0.95, scoop=0.0, fall=0.0)   # one note; pitch "C#4", MIDI int or drum name
+p.dyn(beat0, beat1, "p", "f")    # CC11 expression ramp (pp..fff or 0-127); also for swells on held notes
+p.patch(beat, "pizzicato strings")   # switch sound mid-part (arco/pizzicato, open/muted trumpet ...)
+p.swing = 0.67                   # per-part swing (overrides the score's)
+p.level = -3                     # mix level in LU relative to the melody (overrides the role default)
+```
+
+## Note text
+
+Whitespace-separated tokens:
+
+| token | meaning |
+|---|---|
+| `C5:1` | pitch : duration in beats (`.5`, `1.5`, `1/3` for triplets) |
+| `r:2` | rest |
+| `C4+E4+G4:2` | chord (simultaneous notes) |
+| `C5:1:>` | modifiers after a second colon: `>` accent, `^` marcato, `.` staccato, `-` tenuto, `~` tie to the next same pitch, `v90` velocity, `s-2` scoop up from 2 semitones below, `f-3` fall 3 semitones at the end |
+| `\|` | bar line, checked against the meter map |
+
+Combine modifiers: `A5:2:>-`. Scoops and falls bend the whole channel, so they are only allowed on one-note
+instruments (flute, violin, shakuhachi, trumpet, sax ...). Pitches use scientific names (C4 = middle C); flats
+are written `Bb4`, `Eb5`.
+
+## theory
+
+```python
+th.midi("Bb3") -> 58; th.name(61) -> "C#4"; th.name(70, flats=True) -> "Bb4"
+th.scale_pcs("G", "minyo"); th.scale_notes("D", "dorian", "D4", "D6")
+th.parse_chord("F#m7b5") -> (root_pc, intervals, bass_pc); th.chord_pcs("Bb7#9")
+th.voice("Cmaj7", lo="E3", hi="A4", n=None, prev=None, root_position=False)  # close voicing; prev -> smooth leading
+th.bass_note("D/F#", lo="E1", hi="E3", near=None)
+```
+
+Scales: major, minor, harmonic_minor, melodic_minor, dorian, phrygian, lydian, mixolydian, locrian,
+major_pentatonic, minor_pentatonic, blues, whole_tone, diminished_hw, chromatic, and Japanese: in (miyako-bushi),
+yo, minyo (G Bb C D F type), ritsu, ryukyu, hirajoshi, iwato.
+
+Chord qualities: (none)=major, m, 5, 6, m6, 6/9, 7, maj7, m7, mmaj7, m7b5, dim, dim7, aug, aug7, sus2, sus4,
+7sus4, add9, madd9, 9, maj9, m9, 11, m11, 13, maj13, 7b9, 7#9, 7#11, maj7#11, 7b13; slash bass as `G/B`.
+
+## patterns
+
+```python
+from musicears.compose import patterns as pt
+pt.comp(part, chords, style, lo="E3", hi="A4", vel=None, voices=None)
+    # block pad arp arp_updown alberti waltz offbeat oompah strum charleston stabs
+pt.bass(part, chords, style, lo="E1", hi="E3", vel=None, rng=None)
+    # root root5 waltz walking octaves pedal
+pt.groove(part, beat0, bars, style, vel=None, meter=4)
+    # rock pop8 pop16 four_on_floor swing brush bossa march trap (meter=3: waltz)
+pt.fill(part, beat0, beats=1.0, kind="toms")   # toms snare crash
+pt.taiko(part, beat0, bars, style="matsuri")   # matsuri dodon; on the "taiko" instrument (don low, ka rim)
+```
+
+Patterns are starting points. Complex music needs written-out lines on top: counter-melodies, inner-voice
+motion, call and response, rhythmic variation between sections.
+
+## Instruments
+
+Keyboards: piano, bright piano, electric piano/rhodes, wurlitzer, harpsichord, clavinet, celesta, organ,
+rock organ, church organ, accordion, harmonica. Mallets: glockenspiel, music box, vibraphone, marimba,
+xylophone, tubular bells, steel drums, kalimba. Guitars and basses: nylon guitar, steel guitar, jazz guitar,
+clean guitar, muted guitar, overdrive guitar, distortion guitar, banjo, upright bass, electric bass, picked bass,
+fretless bass, slap bass, synth bass, synth bass 2. Strings: violin, viola, cello, contrabass, strings,
+slow strings, tremolo strings, pizzicato strings, harp, timpani. Voices: choir, voice oohs, synth voice.
+Brass: trumpet, muted trumpet, trombone, horn, tuba, brass section, synth brass. Reeds and pipes: soprano sax,
+alto sax, tenor sax, baritone sax, oboe, english horn, bassoon, clarinet, piccolo, flute, recorder, pan flute,
+shakuhachi, whistle, ocarina. Synths: square lead, saw lead, warm pad, poly pad, choir pad, halo pad, sweep pad.
+Japanese and world: shamisen, koto, shinobue (piccolo colour), taiko, woodblock, sitar.
+Drum kits: drums, room kit, power kit, electronic kit, 808 kit, jazz kit, brush kit, orchestra kit.
+
+Each has a practical range (used by the checks); write within it. Ranges are sounding pitch.
+
+Drum names: kick kick2 snare snare2 rim clap hh hho pedal crash crash2 ride bell splash china tom1 tom2 tom3
+tom4 floor floor2 tamb cowbell bongo_hi bongo_lo conga_mute conga_hi conga_lo timbale_hi timbale_lo agogo_hi
+agogo_lo cabasa maracas guiro claves wood_hi wood_lo triangle triangle_mute shaker sleigh chimes; the orchestra
+kit adds bass_drum concert_snare cymbals suspended timp_lo timp_hi.
+
+## Mixing roles
+
+Gains are solved so each part's loudness sits this many LU below the melody: melody 0, counter -4, harmony -8,
+pad -10, bass -6, drums -5, perc -9, fx -12. Override with `level=`. Several melody parts share the reference.
+Dynamics you write (velocities, `dyn`) are kept: each part gets one fixed gain.
+
+## Build and verify outputs
+
+`<piece>.out/`: `check.txt` (static checks), `score.mid`, `stems/<part>.wav`, `mix.wav`, `mix.mp3`, `mix.txt`
+(gains and loudness), and after verify `listen/` (the full listening report of your mix) and `verify.txt`.
+
+Pass marks in verify.txt (what the listening models reach on clean music): beats F >= 0.90, downbeats F >= 0.80,
+harmony match >= 70% of the time, pitch-class correlation >= 0.80, melody recall >= 60% per section.
+
+## Common errors
+
+- `bar line at beat X is not on a bar boundary`: the durations before that bar line do not add up; count again.
+- `one-note instrument ... overlapping notes`: write chords for piano/strings section/guitar, or split the line
+  into two parts.
+- `scoops/falls need a monophonic instrument`.
+- Out-of-range warnings: transpose by an octave or move the line to another instrument.
+- More than 15 pitched parts cannot be exported to one MIDI file; merge doublings into one part.
+
+## Complete example
+
+```python
+from musicears.compose import Score, theory as th, patterns as pt
+
+def score():
+    s = Score("Night Ferry", bpm=84, meter=(4, 4), key="D minor", seed=7)
+    s.section("A", 0).section("B", s.bar(9)).section("A2", s.bar(17))
+    A = "Dm:4 | Bb:4 | Gm7:2 A7:2 | Dm:4 | Dm:4 | F/C:4 | Bb:2 A7:2 | Dm:4"
+    chA = s.chords(0, A)
+    chB = s.chords(s.bar(9), "F:4 | C/E:4 | Dm:4 | Bb:4 | Gm7:4 | C7:4 | Fmaj7:2 E7:2 | A7:4")
+    chA2 = s.chords(s.bar(17), A)
+    mel = s.part("violin", "violin", role="melody", pan=0.2)
+    end = mel.line(0, "D5:1 E5:.5 F5:.5 A5:2 | Bb5:1.5 A5:.5 F5:2 | G5:1 F5:1 E5:1.5 G5:.5 | A5:4 |"
+                      " D6:1.5 C6:.5 A5:2 | C6:1 A5:1 F5:2 | D5:1 F5:1 E5:1 C#5:1 | D5:4")
+    mel.dyn(0, s.bar(5), "mp", "mf")
+    vc = s.part("cello", "cello", role="counter", pan=-0.3)
+    vc.line(s.bar(9), "A3:2 C4:2 | G3:2 E3:2 | F3:1 A3:1 D4:2 | D4:2 Bb3:2 |"
+                      " Bb3:2 D4:2 | E4:2 C4:2 | A3:2 C4:1 B3:1 | C#4:4")
+    pno = s.part("harp", "harp", role="harmony", pan=-0.15)
+    pt.comp(pno, chA + chB + chA2, "arp_updown", "D3", "A4")
+    b = s.part("bass", "contrabass", role="bass")
+    pt.bass(b, chA + chB + chA2, "root5", "D2", "D3")
+    # A2: the melody returns an octave higher on flute (a new colour for the repeat)
+    fl = s.part("flute", "flute", role="melody", pan=0.25)
+    fl.line(s.bar(17), "D6:1 E6:.5 F6:.5 A6:2 | Bb6:1.5 A6:.5 F6:2 | G6:1 F6:1 E6:1.5 G6:.5 | A6:4 |"
+                       " D6:1.5 C6:.5 A5:2 | C6:1 A5:1 F5:2 | D5:1 F5:1 E5:1 C#5:1 | D5:4:-")
+    s.tempo(s.bar(23), 84).tempo(s.bar(25), 66, ramp=True)    # ritardando into the last chord
+    return s
+```

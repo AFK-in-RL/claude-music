@@ -50,9 +50,12 @@ class Part:
 
     # ---- writing
     def add(self, beat, dur, pitch, vel=None, sound=0.95, scoop=0.0, fall=0.0):
-        p = th.midi(pitch) if not isinstance(pitch, int) else pitch
-        if self.instrument.drums and isinstance(pitch, str) and not re.search(r"\d", pitch):
+        if isinstance(pitch, (int, np.integer)):
+            p = int(pitch)
+        elif self.instrument.drums and pitch in self.instrument.drum_map:
             p = self.instrument.drum_key(pitch)
+        else:
+            p = th.midi(pitch)
         self.notes.append(Note(float(beat), float(dur), p, int(vel if vel is not None else self.vel), sound, scoop, fall))
         return self
 
@@ -86,7 +89,7 @@ class Part:
                 elif m[0] == "s": scoop = float(m[1:])
                 elif m[0] == "f": fall = float(m[1:])
             for p in ps.split("+"):
-                if self.instrument.drums and not re.search(r"\d", p):
+                if self.instrument.drums and p in self.instrument.drum_map:
                     pm = self.instrument.drum_key(p)
                 else:
                     pm = th.midi(p) + transpose
