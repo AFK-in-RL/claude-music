@@ -63,6 +63,36 @@ def test_midi_is_millisecond_accurate(tmp_path):
     assert abs(sum(times) - 2.0) < 1e-6
 
 
+def test_short_notes_go_to_the_staccato_patch(monkeypatch):
+    import numpy as np
+    s, p = one_part("violins", [(0, 0.5, 74), (0.5, 0.5, 76), (1, 2, 78)])   # two eighths and a half note, 120 BPM
+    sent = {}
+
+    def fake_render(path, mid, total):
+        sent[path] = sorted(m.note for m in mido.MidiFile(mid) if m.type == "note_on")
+        return np.zeros((total, 2), np.float32)
+    monkeypatch.setattr(sfz, "_render", fake_render)
+    sfz.render_part_sfz(s, p, 4 * 44100, "sustain.sfz", short=("staccato.sfz", 0.3))
+    assert sent == {"staccato.sfz": [74, 76], "sustain.sfz": [78]}
+    sent.clear()
+    sfz.render_part_sfz(s, p, 4 * 44100, "sustain.sfz")                         # no staccato patch: all sustain
+    assert sent == {"sustain.sfz": [74, 76, 78]}
+
+
+def test_stereo_stems_keep_their_width():
+    import numpy as np
+    from musicears.compose.mix import is_stereo, mix
+    rng = np.random.default_rng(0)
+    mono = rng.standard_normal(44100).astype(np.float32)
+    assert not is_stereo(np.c_[mono, mono]) and is_stereo(np.c_[mono, rng.standard_normal(44100)])
+    s = Score("t", bpm=120, meter=(4, 4), key="C major", seed=1)
+    s.part("a", "piano", role="melody", pan=0.0).add(0, 4, 60)
+    wide = np.c_[mono, rng.standard_normal(44100).astype(np.float32)] * 0.1
+    y, *_ = mix(s, {"a": np.vstack([wide] * 3)}, 44100, reverb_wet=0.0)
+    c = np.corrcoef(y[:44100, 0], y[:44100, 1])[0, 1]
+    assert abs(c) < 0.2                                  # still decorrelated: not folded to mono
+
+
 def test_library_defaults_and_names():
     for name in library.BEST:
         assert name in REGISTRY, name                   # every entry names a registry instrument

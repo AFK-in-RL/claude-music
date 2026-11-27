@@ -36,10 +36,12 @@ HEARD_AS = {**{k: "piano" for k in ("piano", "bright piano", "electric piano", "
 
 
 def instruments_heard(sc, out, ldir):
-    """Per part with a HEARD_AS class: over the 10 s windows where the part plays (its stem, saved before the mix
-    gain, within 20 dB of the stem's own average level), the share of windows whose INSTRUMENTS score reaches
-    the presence threshold, and the median score / threshold. Returns ({part: (class, share, median, windows)},
-    lines)."""
+    """Per part with a HEARD_AS class: INSTRUMENTS score of the intended class (1) on the part's own stem alone
+    (musicears.stem_instruments; does the part sound like its instrument?) and (2) in the mix, over the 10 s
+    windows where the part plays (its stem, saved before the mix gain, within 20 dB of the stem's own average
+    level): share of windows reaching the presence threshold and median score / threshold (is it audible as
+    itself in the mix?). Mix scores move by about +-0.3x with the other parts alone, so (1) is the reliable
+    one. Returns ({part: (class, mix share, mix median, windows, stem median)}, lines)."""
     import soundfile as sf
     p = os.path.join(ldir, "instruments.npz")
     if not os.path.exists(p):
@@ -64,9 +66,22 @@ def instruments_heard(sc, out, ldir):
         r = R[sel, classes.index(cls)]
         res[name] = (cls, float(np.mean(r >= 1.0)), float(np.median(r)), int(sel.sum()))
     if res:
-        lines.append("  instruments heard (INSTRUMENTS score / threshold over the windows each part plays; >= 2x "
-                     "clear, 1-2x possible; winds are weak on synthetic sounds): "
-                     + "; ".join(f"{k}={cls} {sh:.0%} of {n} windows, median {med:.1f}x" for k, (cls, sh, med, n) in res.items()))
+        sj = os.path.join(out, "stem_instruments.json")
+        stems = [os.path.join(out, "stems", f"{k}.wav") for k in res]
+        r = subprocess.run([models_python(), "-u", "-m", "musicears.stem_instruments", sj] + stems,
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            raise RuntimeError("stem_instruments failed:\n" + r.stderr[-3000:])
+        alone = json.load(open(sj))
+        for k, st in zip(list(res), stems):
+            cls = res[k][0]
+            med = alone[st]["median"]
+            res[k] = res[k] + (float(med[cls]), max(med, key=med.get))
+        lines.append("  instruments heard (INSTRUMENTS score / threshold for the intended instrument; >= 2x clear, "
+                     "1-2x possible, < 1x not recognised; alone = the part's own stem, mix = where it plays in the mix):")
+        for k, (cls, sh, mm, n, sm, top) in res.items():
+            lines.append(f"    {k:14s} {cls:17s} alone {sm:4.1f}x" + ("" if top == cls else f" (heard as {top})")
+                         + f" | mix {mm:4.1f}x, {sh:.0%} of {n} windows")
     return res, lines
 
 

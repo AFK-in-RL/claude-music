@@ -17,7 +17,9 @@ compositions by listening back:
   intended harmony, dynamics curves, scoops and falls, patch changes, swing, seeded humanisation, reusable
   accompaniment/bass/drum patterns, Western and Japanese scales), statically checked (ranges, one-note
   instruments playing chords, parallel fifths and octaves, non-chord tones on strong beats, muddy low voicings),
-  rendered per part with a sound library, mixed to loudness targets, and exported to MIDI, WAV and MP3.
+  rendered per part from sampled instrument libraries where installed (orchestra, grand piano, jazz bass, guitar
+  and drums, shamisen, taiko; checked key by key for range and pitch) or a General MIDI SoundFont, mixed to
+  loudness targets, and exported to MIDI, WAV and MP3.
 - **Closing the loop**: `verify` listens to the rendered mix with the same models and compares what was heard
   with the score (beats, bar starts, chords, pitch-class profile, melody audibility per section).
 
@@ -138,7 +140,9 @@ folders (`ext/`, `work/`, `*.out/`).
 | [torchcrepe](https://github.com/maxrmorrison/torchcrepe) | sung pitch contour | MIT |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) with Whisper large-v3 | lyrics | MIT |
 | [CLAP](https://huggingface.co/laion/clap-htsat-fused) (clap-htsat-fused) | zero-shot instrument names, including Japanese instruments | Apache-2.0 |
-| [TinySoundFont](https://pypi.org/project/tinysoundfont/) | rendering | MIT |
+| [TinySoundFont](https://pypi.org/project/tinysoundfont/) | rendering SoundFonts | MIT |
+| [sfizz](https://sfz.tools/sfizz/) | rendering SFZ instrument libraries | BSD-2-Clause |
+| sampled instrument libraries (Virtual Playing Orchestra, Salamander Grand Piano, Karoryfer sets, yukishami, SCC Taiko, ...) | instrument sounds | per library, listed in `setup/sounds_manifest.json` (CC0, CC BY, CC BY-SA, free-use terms); renders made with the CC BY-SA taiko may need to carry that licence |
 
 The YourMT3+ checkpoint is loaded with PyTorch's weights-only unpickler and an explicit allow-list of classes;
 the Demucs weights are safetensors whose metadata may only name Demucs classes. CLAP

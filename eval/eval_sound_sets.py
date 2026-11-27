@@ -50,7 +50,7 @@ def main():
                     r["clap"][part] = clap_rank(os.path.join(out, "stems", f"{part}.wav"), lab)
             rows[(name, sk)] = r
             print(f"{name} [{sk}] checks: " + ", ".join(f"{k} {v:.2f}" for k, v in r["checks"].items())
-                  + " | heard: " + "; ".join(f"{k}={v[0]} {v[1]:.0%} ({v[2]:.1f}x)" for k, v in r["instruments"].items())
+                  + " | heard (mix): " + "; ".join(f"{k}={v[0]} {v[1]:.0%} ({v[2]:.1f}x)" for k, v in r["instruments"].items())
                   + (" | CLAP rank: " + ", ".join(f"{k} {v[0]} (top {v[1]})" for k, v in r["clap"].items()) if r["clap"] else ""),
                   flush=True)
     print("\nrecognition share per part (share of its windows at >= 1x), General MIDI -> sampled:")

@@ -124,9 +124,12 @@ everything. The table is musicears/compose/library.py.
   score 3.0x General MIDI, 2.8x sampled; trombone and section basses clearer when sampled). That measures
   recognisability, not beauty: General MIDI sounds are clean textbook timbres the models find easy. Shamisen
   and taiko are the exception: only the sampled ones are recognised (CLAP rank 1 and 2, against 22 and 6).
-- Sampled sustain notes (strings, winds, brass) start on time but take 0.1-0.2 s to reach full level (bow and
-  breath attacks). Fast runs of sustain notes can sound soft; give them accents (higher velocity) or write
-  them for an instrument with a quick attack.
+- Orchestral strings, winds and brass switch articulation by note length: a note that sounds no longer than the
+  library's staccato sample (about 0.3-0.5 s; 1 s for the cello section) is played from the staccato patch, a
+  longer one from the sustain patch, which swells slowly (bow and breath attacks). With sustain samples only,
+  eighth notes came out 7-14 dB weaker than long notes; with switching they match. So write short notes where
+  you want detached playing, and use `sound=` (the sounding fraction of a note) to make a note long or short.
+- Stereo samples (piano, string sections) keep their width in the mix; `pan` moves them like a balance control.
 - Rendering through sfizz takes seconds per part; the first build after installing the libraries is slower.
 
 Drum names: kick kick2 snare snare2 rim clap hh hho pedal crash crash2 ride bell splash china tom1 tom2 tom3

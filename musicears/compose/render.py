@@ -122,7 +122,7 @@ def render_sources(score, sound="GeneralUser-GS.sf2"):
         src, y = library.source(p.instrument.name, sound), None
         if src and src["kind"] == "sfz":
             try:
-                y = sfz.render_part_sfz(score, p, total, src["path"], src["transpose"], src["lo"], src["hi"], src.get("silent", ()), src.get("lead_ms", 0))
+                y = sfz.render_part_sfz(score, p, total, src["path"], src["transpose"], src["lo"], src["hi"], src.get("silent", ()), src.get("short"))
                 used[name] = "sfz " + os.path.relpath(src["path"], SOUNDS)
             except sfz.SfzUnsupported as e:
                 used[name] = f"{gm} (instead of {os.path.basename(src['path'])}: {e})"

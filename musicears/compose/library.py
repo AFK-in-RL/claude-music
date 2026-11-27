@@ -4,11 +4,13 @@ do parts that need what the SFZ path cannot do (patch changes, bends beyond +-2 
 
 Entries: (kind, path under ext/sounds[, options]); kind "sfz" or "sf2" (options bank, program). Options come
 from measurements: dev/check_library.py (key coverage, pitch per key), dev/check_transpose.py (comparison with
-the General MIDI note), dev/check_latency.py (attack delay).
+the General MIDI note), dev/check_latency.py (attack delay), dev/measure_short.py (staccato length).
   transpose  semitones added to every key sent (libraries mapped at written pitch)
-  lead_ms    move the part earlier by this many ms (none set: see the note on attack delays below)
   lo, hi     the usable sounding range
   silent     drum keys the kit does not play
+  short      (staccato patch, seconds): notes sounding no longer than this use the staccato patch
+             (its own sample length, dev/measure_short.py); sustain patches swell slowly (the solo violin
+             peaks 1.3 s after the note starts), so short notes on them come out weak and blurred
 A part with notes outside the range or on a silent key is rendered from the SoundFont.
 """
 import os
@@ -31,32 +33,32 @@ BEST = {
     "tubular bells": ("sfz", VPO + "Percussion/tubular-bells.sfz"),
     "timpani": ("sfz", VPO + "Percussion/timpani-hit.sfz"),
     # orchestral strings: single names are soloists, plural names are sections
-    "violin": ("sfz", VPO + "Strings/1st-violin-SOLO-sustain.sfz"),
-    "viola": ("sfz", VPO + "Strings/viola-SOLO-sustain.sfz"),
-    "cello": ("sfz", VPO + "Strings/cello-SOLO-sustain.sfz"),
-    "contrabass": ("sfz", VPO + "Strings/bass-SOLO-sustain.sfz"),
-    "violins": ("sfz", VPO + "Strings/1st-violin-SEC-sustain.sfz"),
-    "violins 2": ("sfz", VPO + "Strings/2nd-violin-SEC-sustain.sfz"),
-    "violas": ("sfz", VPO + "Strings/viola-SEC-sustain.sfz"),
-    "cellos": ("sfz", VPO + "Strings/cello-SEC-sustain.sfz"),
-    "basses": ("sfz", VPO + "Strings/bass-SEC-sustain.sfz"),
-    "strings": ("sfz", VPO + "Strings/all-strings-SEC-sustain.sfz"),
-    "slow strings": ("sfz", VPO + "Strings/all-strings-SEC-sustain.sfz"),
+    "violin": ("sfz", VPO + "Strings/1st-violin-SOLO-sustain.sfz", {"short": (VPO + "Strings/1st-violin-SOLO-staccato.sfz", 0.28)}),
+    "viola": ("sfz", VPO + "Strings/viola-SOLO-sustain.sfz", {"short": (VPO + "Strings/viola-SOLO-staccato.sfz", 0.38)}),
+    "cello": ("sfz", VPO + "Strings/cello-SOLO-sustain.sfz", {"short": (VPO + "Strings/cello-SOLO-staccato.sfz", 0.42)}),
+    "contrabass": ("sfz", VPO + "Strings/bass-SOLO-sustain.sfz", {"short": (VPO + "Strings/bass-SOLO-staccato.sfz", 0.49)}),
+    "violins": ("sfz", VPO + "Strings/1st-violin-SEC-sustain.sfz", {"short": (VPO + "Strings/1st-violin-SEC-staccato.sfz", 0.54)}),
+    "violins 2": ("sfz", VPO + "Strings/2nd-violin-SEC-sustain.sfz", {"short": (VPO + "Strings/2nd-violin-SEC-staccato.sfz", 0.45)}),
+    "violas": ("sfz", VPO + "Strings/viola-SEC-sustain.sfz", {"short": (VPO + "Strings/viola-SEC-staccato.sfz", 0.39)}),
+    "cellos": ("sfz", VPO + "Strings/cello-SEC-sustain.sfz", {"short": (VPO + "Strings/cello-SEC-staccato.sfz", 0.98)}),
+    "basses": ("sfz", VPO + "Strings/bass-SEC-sustain.sfz", {"short": (VPO + "Strings/bass-SEC-staccato.sfz", 0.8)}),
+    "strings": ("sfz", VPO + "Strings/all-strings-SEC-sustain.sfz", {"short": (VPO + "Strings/all-strings-SEC-staccato.sfz", 0.49)}),
+    "slow strings": ("sfz", VPO + "Strings/all-strings-SEC-sustain.sfz", {"short": (VPO + "Strings/all-strings-SEC-staccato.sfz", 0.49)}),
     "tremolo strings": ("sfz", VPO + "Strings/all-strings-SEC-tremolo.sfz"),
     "pizzicato strings": ("sfz", VPO + "Strings/all-strings-SEC-pizzicato.sfz"),
     "harp": ("sfz", VPO + "Strings/harp-sustain.sfz"),
     # woodwinds and brass
-    "flute": ("sfz", VPO + "Woodwinds/flute-SOLO-sustain.sfz"),
-    "piccolo": ("sfz", VPO + "Woodwinds/piccolo-SOLO-sustain.sfz"),
-    "oboe": ("sfz", VPO + "Woodwinds/oboe-SOLO-sustain.sfz"),
-    "english horn": ("sfz", VPO + "Woodwinds/english-horn-SOLO-sustain.sfz"),
-    "clarinet": ("sfz", VPO + "Woodwinds/clarinet-SOLO-sustain.sfz"),
-    "bassoon": ("sfz", VPO + "Woodwinds/bassoon-SOLO-sustain.sfz"),
-    "trumpet": ("sfz", VPO + "Brass/trumpet-SOLO-sustain.sfz"),
-    "trombone": ("sfz", VPO + "Brass/trombone-SOLO-sustain.sfz"),
-    "tuba": ("sfz", VPO + "Brass/tuba-SOLO-sustain.sfz", {"hi": 62}),                # top keys silent
-    "horn": ("sfz", VPO + "Brass/french-horn-SOLO-sustain.sfz"),
-    "brass section": ("sfz", VPO + "Brass/all-brass-SEC-sustain.sfz"),
+    "flute": ("sfz", VPO + "Woodwinds/flute-SOLO-sustain.sfz", {"short": (VPO + "Woodwinds/flute-SOLO-staccato.sfz", 0.28)}),
+    "piccolo": ("sfz", VPO + "Woodwinds/piccolo-SOLO-sustain.sfz", {"short": (VPO + "Woodwinds/piccolo-SOLO-staccato.sfz", 0.3)}),
+    "oboe": ("sfz", VPO + "Woodwinds/oboe-SOLO-sustain.sfz", {"short": (VPO + "Woodwinds/oboe-SOLO-staccato.sfz", 0.36)}),
+    "english horn": ("sfz", VPO + "Woodwinds/english-horn-SOLO-sustain.sfz", {"short": (VPO + "Woodwinds/english-horn-SOLO-staccato.sfz", 0.4)}),
+    "clarinet": ("sfz", VPO + "Woodwinds/clarinet-SOLO-sustain.sfz", {"short": (VPO + "Woodwinds/clarinet-SOLO-staccato.sfz", 0.43)}),
+    "bassoon": ("sfz", VPO + "Woodwinds/bassoon-SOLO-sustain.sfz", {"short": (VPO + "Woodwinds/bassoon-SOLO-staccato.sfz", 0.41)}),
+    "trumpet": ("sfz", VPO + "Brass/trumpet-SOLO-sustain.sfz", {"short": (VPO + "Brass/trumpet-SOLO-staccato.sfz", 0.33)}),
+    "trombone": ("sfz", VPO + "Brass/trombone-SOLO-sustain.sfz", {"short": (VPO + "Brass/trombone-SOLO-staccato.sfz", 0.28)}),
+    "tuba": ("sfz", VPO + "Brass/tuba-SOLO-sustain.sfz", {"hi": 62, "short": (VPO + "Brass/tuba-SOLO-staccato.sfz", 0.44)}),                # top keys silent
+    "horn": ("sfz", VPO + "Brass/french-horn-SOLO-sustain.sfz", {"short": (VPO + "Brass/french-horn-SOLO-staccato.sfz", 0.41)}),
+    "brass section": ("sfz", VPO + "Brass/all-brass-SEC-sustain.sfz", {"short": (VPO + "Brass/all-brass-SEC-staccato.sfz", 0.29)}),
     "choir": ("sfz", VPO + "Vocals/choir-MIXED-sustain.sfz"),
     # jazz and pop (Karoryfer, CC0)
     # alto sax stays on the SoundFont: every Weresax program scored as a synthesizer, not a saxophone, on its own
@@ -91,4 +93,7 @@ def source(name, sound="best"):
         return None
     out = {"kind": e[0], "path": p, "transpose": 0, "lo": 0, "hi": 127}
     out.update(e[2] if len(e) > 2 else {})
+    if "short" in out:
+        sp = os.path.join(SOUNDS, out["short"][0])
+        out["short"] = (sp, out["short"][1]) if os.path.exists(sp) else None
     return out

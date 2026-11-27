@@ -49,7 +49,7 @@ Read `references/listening-guide.md` before your first analysis in a session. It
 | instruments present (INSTRUMENTS) | high on real recordings for guitar, piano, voice, violin, cello, drums, synthesizer, sax; lower for clarinet, organ, flute, mandolin | 2x the threshold or more = present, 1-2x = possible; double bass is never detected; on synthetic renders (including your compositions) winds are near chance |
 | instrument names from the transcription classes | low (about 60% for melody, near 0 for bass) | use INSTRUMENTS and the stems instead |
 | voice present (VOICE) | good | from the separated vocal stem; the transcription's "Singing Voice" class alone also catches trombone and cello |
-| sung melody | moderate (note F 0.64 on solo singers; humans agree at 0.75) | lower on separated vocals; durations loose |
+| sung melody | moderate (note F 0.64 solo, 0.62 after separating the voice from accompaniment; humans agree at 0.75) | pitch accuracy 0.96 after separation; durations loose |
 | lyrics | rough (about 1 word in 4 wrong on real songs, English worse than German) | repeated lines may be missing; quote as "the recognition reads" |
 | performance, production numbers | validated on renders with known settings | read the guide's caveats (timing size halved, no reverb time) |
 

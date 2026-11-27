@@ -1,5 +1,6 @@
 """Loudness-targeted mix: each stem's gain is solved so its BS.1770 loudness sits a set number of LU relative to
-the melody stems (role defaults below, or Part.level). Then constant-power pan, a synthetic stereo reverb,
+the melody stems (role defaults below, or Part.level). Then constant-power pan (mono stems) or balance (stereo
+stems, e.g. sampled pianos and sections, so their width is kept), a synthetic stereo reverb,
 a 30 Hz high-pass and peak normalisation to -1 dBFS. Composed dynamics (velocities, CC11) are left intact:
 one fixed gain per stem."""
 import numpy as np, scipy.signal as ss, pyloudnorm as pyln
@@ -31,6 +32,16 @@ def loudness(y, sr):
     return pyln.Meter(sr).integrated_loudness(seg)
 
 
+def is_stereo(y, max_corr=0.995):
+    """True when the two channels differ (L/R correlation below max_corr): a stereo recording to be balanced,
+    not folded to mono."""
+    if y.ndim != 2 or y.shape[1] < 2:
+        return False
+    a, b = y[:, 0].astype(np.float64), y[:, 1].astype(np.float64)
+    den = np.sqrt((a * a).sum() * (b * b).sum())
+    return bool(den > 0 and (a * b).sum() / den < max_corr)
+
+
 def mix(score, stems, sr, reverb_wet=0.9):
     parts = score.parts
     mel = [k for k in stems if parts[k].role == "melody"]
@@ -48,8 +59,13 @@ def mix(score, stems, sr, reverb_wet=0.9):
     for k, y in stems.items():
         p = parts[k]
         th = (np.clip(p.pan, -1, 1) + 1) * np.pi / 4
-        mono = y.mean(axis=1)
-        st = np.c_[mono * np.cos(th), mono * np.sin(th)] * np.sqrt(2) * 10 ** (gains[k] / 20)
+        g = np.sqrt(2) * 10 ** (gains[k] / 20)
+        if is_stereo(y):
+            # a stereo recording (sampled piano, string section): constant-power balance keeps its width
+            st = np.c_[y[:, 0] * np.cos(th), y[:, 1] * np.sin(th)] * g
+        else:
+            mono = y.mean(axis=1)
+            st = np.c_[mono * np.cos(th), mono * np.sin(th)] * g
         dry += st; send += st * p.reverb
     ir = reverb_ir(sr)
     wet = np.c_[ss.fftconvolve(send[:, 0], ir[:, 0])[:n], ss.fftconvolve(send[:, 1], ir[:, 1])[:n]]

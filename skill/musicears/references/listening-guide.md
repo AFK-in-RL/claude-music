@@ -88,6 +88,12 @@ section header says which). Average precision per class (1.0 = perfect ranking; 
   classical music (voice, drums, guitar at most 0.1% of windows; saxophone 6%, organ and accordion 4%).
 - Rule of thumb: 2x or more = present; 1-2x = possible (check the AUDIO TAGS, stems and images); a single window
   at 1-2x means little.
+- Double bass in classical music is not identified by anything in the report. Tested on 85 MusicNet recordings
+  with cello or double bass (cello as the hard case): the mix's "bass" score was at chance (AP 0.05, chance
+  0.05); the separated bass stem's level and its own "bass" score did better (0.18 and 0.22) but still fired on
+  cello passages, because Demucs puts low cello into the bass stem. So an active bass stem means "a bass or low
+  strings". In jazz and pop (no cello) an active bass stem with "bass" in its INSTR is a fair sign of a bass;
+  say upright or electric from the style and images (plucked decay, slides), as a judgement.
 - On synthetic audio (General MIDI or sampled-instrument renders, including your own compositions) the wind
   classes are weak: saxophone and flute are barely better than chance. Use images (section 7) for winds.
 - "bass" was the biggest gain from the probe on real recordings (AP 0.46 with the AudioSet labels, 0.76 now).
@@ -235,8 +241,10 @@ contour (median inside each note). The singer's median offset from A440 is print
 notes, so a singer 30 cents flat is not rounded onto the wrong semitone.
 - vocadito, onset within 50 ms and pitch within 50 cents: F-measure 0.64. Two human annotators agree at 0.75;
   YourMT3's own pitches give 0.49 and the contour alone 0.53 (YourMT3 finds onsets better, 0.72 vs 0.59 onset
-  F; the contour has the better pitch). Validated on solo singing only: on separated vocals expect lower,
-  especially where backing vocals or a lead instrument leak into the stem.
+  F; the contour has the better pitch).
+- After separation (the same 40 singers mixed over instrumental accompaniment, then the report's pipeline):
+  vocal level with the accompaniment (0 dB): pitch accuracy 0.96, note F 0.62; vocal 6 dB quieter: 0.92 and
+  0.57. So the sung line survives separation well; backing vocals, which were not tested, will be mixed in.
 - Note ends are weak (with offsets also scored, F is about 0.36). Read durations loosely.
 
 **LYRICS** (Whisper large-v3 on the whole vocal stem; every segment is shown, and its words appear per bar in
@@ -249,7 +257,10 @@ BARS as `word@beat`). Word error rate (edits / reference words):
 
 Read lyrics as "the recognition reads ...", never as the official text. Known failure modes:
 - Repeated lines can be missing: three sung repeats of a line came out once. Do not count repeats from the text;
-  use the melody and form sections.
+  use the melody and form sections. Missing words are the main error in English (17% of the sung words were
+  missing, against 4% in German); in the worst songs whole verses were absent. Decoding the missing phrases a
+  second time (sung phrases that got no word) was tested and not adopted: 0.238 -> 0.234 overall, but better on
+  one half of the songs and worse on the other.
 - Invented text where nobody sings clearly: "Thank you for watching" on a held final note; "Thank you." in
   instrumental gaps when stretches without voice were sent to the recogniser.
 - Syllable singing ("la la la") can give nothing at all or a long loop; segments with very repetitive text are

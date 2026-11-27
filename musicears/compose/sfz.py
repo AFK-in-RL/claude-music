@@ -85,11 +85,11 @@ def _render(sfz_path, mid, total):
     return np.ascontiguousarray(y[:, :2])
 
 
-def render_part_sfz(score, part, total, sfz_path, transpose=0, lo=0, hi=127, silent=(), lead_ms=0):
+def render_part_sfz(score, part, total, sfz_path, transpose=0, lo=0, hi=127, silent=(), short=None):
     """transpose: semitones added to every key sent (a library mapped at written pitch); lo/hi: the library's
     usable sounding range; silent: keys the library does not play (drum kits). Notes outside the range or on a
-    silent key raise SfzUnsupported, so the part falls back to the SoundFont. lead_ms: how much later than the
-    General MIDI sound this library's notes speak (dev/check_latency.py); the rendered part is advanced by it."""
+    silent key raise SfzUnsupported, so the part falls back to the SoundFont. short: (staccato SFZ, seconds):
+    notes sounding no longer than that are played from the staccato patch (offline articulation switching)."""
     if part.programs:
         raise SfzUnsupported(f"{part.name}: patch changes need the SoundFont renderer")
     out_of = sorted({n.pitch for n in part.notes if not lo <= n.pitch <= hi})
@@ -101,32 +101,47 @@ def render_part_sfz(score, part, total, sfz_path, transpose=0, lo=0, hi=127, sil
     ev, bend_range = events(score, part)
     if bend_range > 2:
         raise SfzUnsupported(f"{part.name}: bends of {bend_range} semitones exceed the SFZ default of 2")
-    msgs, expr = [], [(0, 127)]
-    for smp, _, kind, a, b in ev:
+    # which notes are short: pair each note-on with the next note-off of the same key (events are sorted, and at
+    # equal times a note-off comes before a note-on), so the humanised sounding length is known
+    is_short = {}
+    if short:
+        pend = {}
+        for i, (smp, _, kind, a, b) in enumerate(ev):
+            if kind == "on":
+                pend.setdefault(a, []).append(i)
+            elif kind == "off" and pend.get(a):
+                j = pend[a].pop(0)
+                is_short[i] = is_short[j] = (smp - ev[j][0]) / SR <= short[1]
+    long_msgs, short_msgs, expr = [], [], [(0, 127)]
+    for i, (smp, _, kind, a, b) in enumerate(ev):
         t = smp / SR
+        dest = short_msgs if is_short.get(i) else long_msgs
         if kind == "on":
-            msgs.append((t, mido.Message("note_on", note=int(a) + transpose, velocity=int(b))))
+            dest.append((t, mido.Message("note_on", note=int(a) + transpose, velocity=int(b))))
         elif kind == "off":
-            msgs.append((t, mido.Message("note_off", note=int(a) + transpose, velocity=0)))
+            dest.append((t, mido.Message("note_off", note=int(a) + transpose, velocity=0)))
         elif kind == "bend":
-            msgs.append((t, mido.Message("pitchwheel", pitch=int(np.clip(round(a / 2 * 8191), -8192, 8191)))))
+            m = mido.Message("pitchwheel", pitch=int(np.clip(round(a / 2 * 8191), -8192, 8191)))
+            long_msgs.append((t, m)); short_msgs.append((t, m))
         elif kind == "cc":
             if a == 11:
                 expr.append((smp, int(b)))
             else:
-                msgs.append((t, mido.Message("control_change", control=int(a), value=int(b))))
-    d = os.path.join(WORK, "sfz_tmp"); os.makedirs(d, exist_ok=True)
-    fd, mid = tempfile.mkstemp(suffix=".mid", dir=d); os.close(fd)
-    try:
-        _midi(msgs, total / SR, mid)
-        y = _render(sfz_path, mid, total)
-    finally:
-        for p in (mid, mid[:-4] + ".wav"):
-            if os.path.exists(p):
-                os.remove(p)
-    if lead_ms > 0:                        # slow-speaking samples: move the whole part earlier
-        L = int(round(lead_ms / 1000 * SR))
-        y = np.vstack([y[L:], np.zeros((L, 2), np.float32)])
+                m = mido.Message("control_change", control=int(a), value=int(b))
+                long_msgs.append((t, m)); short_msgs.append((t, m))
+    y = np.zeros((total, 2), np.float32)
+    for path, msgs in ((sfz_path, long_msgs), (short[0] if short else None, short_msgs)):
+        if path is None or not any(m.type == "note_on" for _, m in msgs):
+            continue
+        d = os.path.join(WORK, "sfz_tmp"); os.makedirs(d, exist_ok=True)
+        fd, mid = tempfile.mkstemp(suffix=".mid", dir=d); os.close(fd)
+        try:
+            _midi(msgs, total / SR, mid)
+            y += _render(path, mid, total)
+        finally:
+            for p in (mid, mid[:-4] + ".wav"):
+                if os.path.exists(p):
+                    os.remove(p)
     # expression as a step curve between CC11 events (dyn() writes dense ramps, so steps are small)
     expr.sort()
     g = np.ones(total, np.float32)
