@@ -137,12 +137,15 @@ folders (`ext/`, `work/`, `*.out/`).
 | [Demucs](https://github.com/facebookresearch/demucs) htdemucs_ft, htdemucs_6s | source separation | code MIT; the Hugging Face weight mirrors carry no licence tag, and the models were trained on MUSDB18-HQ (research use) plus internal data: commercial users should check |
 | [torchcrepe](https://github.com/maxrmorrison/torchcrepe) | sung pitch contour | MIT |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) with Whisper large-v3 | lyrics | MIT |
+| [CLAP](https://huggingface.co/laion/clap-htsat-fused) (clap-htsat-fused) | zero-shot instrument names, including Japanese instruments | Apache-2.0 |
 | [TinySoundFont](https://pypi.org/project/tinysoundfont/) | rendering | MIT |
 
 The YourMT3+ checkpoint is loaded with PyTorch's weights-only unpickler and an explicit allow-list of classes;
-the Demucs weights are safetensors whose metadata may only name Demucs classes. A CLAP model
-(`laion/larger_clap_music`) is pinned in the manifest but not used: its published weight file holds untrained
-weights (every normalisation weight exactly 1.0, logit scale 0.03), which the loader detects and refuses.
+the Demucs weights are safetensors whose metadata may only name Demucs classes. CLAP
+([laion/clap-htsat-fused](https://huggingface.co/laion/clap-htsat-fused), Apache-2.0, safetensors) gives a
+zero-shot ranking that includes Japanese instruments; it is weaker than AST on common instruments (OpenMIC mean
+AP 0.72) and is used as a hint only. It replaced `laion/larger_clap_music`, whose published weight file holds
+untrained weights (every normalisation weight exactly 1.0); the loader still refuses such weights.
 
 Evaluation datasets (`setup/data_manifest.json`, not redistributed): vocadito, BabySlakh, OpenMIC-2018 and
 MusicNet (CC BY 4.0; OpenMIC and MusicNet audio under per-recording licences) and JamendoLyrics (per-track,

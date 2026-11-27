@@ -419,10 +419,16 @@
    "licence": "MIT"
   },
   {
-   "repo": "laion/larger_clap_music",
-   "revision": "a0b4534a14f58e20944452dff00a22a06ce629d1",
-   "use": "open-vocabulary audio-text tags",
-   "licence": "Apache-2.0"
+   "repo": "laion/clap-htsat-fused",
+   "revision": "365dea6ef167def6676140ed93bbc43f84dabb28",
+   "allow_patterns": [
+    "*.json",
+    "merges.txt",
+    "model.safetensors"
+   ],
+   "use": "open-vocabulary audio-text tags (zero-shot instrument ranking)",
+   "licence": "Apache-2.0",
+   "note": "replaces laion/larger_clap_music@a0b4534a, whose published weights are untrained"
   }
  ]
 }

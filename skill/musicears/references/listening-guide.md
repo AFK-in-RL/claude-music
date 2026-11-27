@@ -94,6 +94,24 @@ section header says which). Average precision per class (1.0 = perfect ranking; 
 - Stems: the STEMS section prints the same scores per separated stem (INSTR). That is not validated (the probe
   saw only full mixes); use it to name what is in a stem, together with the stem's AST tags.
 
+**CLAP** (the "CLAP" part of each STEMS line; laion/clap-htsat-fused): zero-shot ranking among 51 instrument
+names, including shamisen, koto, shakuhachi, shinobue and taiko, which AudioSet does not have.
+- Common instruments: weaker than the AudioSet labels (OpenMIC mean AP 0.72 vs 0.83); it called a piano
+  "celesta" and a violin "viola". Use INSTRUMENTS and AUDIO TAGS for these, not CLAP.
+- Japanese instruments, 51 test clips (indicative only, partly synthetic): a sampled shamisen was named first
+  in 3 of 3 clips (AudioSet said Pizzicato / Banjo); taiko was in the top 3 in 6 of 6 (AudioSet said Timpani;
+  CLAP's first pick was often "brushed jazz drums"); shakuhachi ranked third behind "shinobue bamboo flute"
+  (the family is right); koto was never in the top 3 in 12 clips, 9 of them from real recordings (read as
+  guitar, harp, sitar or marimba). The General MIDI shamisen patch was not recognised at all.
+- False alarms on Western music (5,085 OpenMIC clips, full mixes): a Japanese name came first in 8% of clips,
+  mostly "shinobue bamboo flute" (6%; top 3 in 17%) and "shamisen" (1.6%; top 3 in 7%); "taiko" and
+  "shakuhachi" came first in 0.2%. On separated stems it is worse: the drum stem of a pop song ranked
+  "shakuhachi" first (breathy cymbal noise).
+- So: "taiko" in CLAP's top 3 is good evidence; "shamisen" first is a useful hint (check for plucked attacks
+  with a snapped, buzzy onset in images); a bamboo flute means little; the absence of "koto" means nothing.
+  Judge koto from images (plucked, bright attacks, in/hirajoshi pentatonic lines) and context, and say it is a
+  judgement.
+
 **AUDIO TAGS** (raw AudioSet labels, 3 s windows averaged per 4 bars):
 - Probabilities are small (0.001-0.2): the F1-best thresholds on real recordings are 0.001-0.04. Compare labels
   with each other, block by block, not with a fixed threshold.

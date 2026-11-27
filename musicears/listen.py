@@ -543,7 +543,8 @@ def stems_section(wav, d, _json):
     L = ["\nSTEMS (Demucs separation: vocals/drums/bass from htdemucs_ft, guitar/piano/other from htdemucs_6s. "
          "Per stem: level vs the sum of stems, share of 1 s frames where it is "
          "active, then AST tags, 20-class instrument scores (INSTR: median score/threshold over the active "
-         "windows; validated on full mixes, not on stems)" + (" and CLAP zero-shot instrument ranking" if has_clap else "") +
+         "windows; validated on full mixes, not on stems)" + (" and CLAP zero-shot instrument ranking (weaker than "
+         "AST for common instruments; a hint for shamisen and taiko only, see the listening guide)" if has_clap else "") +
          " computed on the stem alone. Separation leaks: low-level material in a stem is often bleed)"]
     if not has_clap:
         L.append(f"  (CLAP instrument ranking unavailable: {clap_why[:160]})")

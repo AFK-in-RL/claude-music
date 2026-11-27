@@ -61,7 +61,9 @@ def main():
         print(f"  {h['repo']}@{h['revision'][:8]} ready")
     from huggingface_hub import snapshot_download
     for h in m.get("hf_snapshots", []):     # separation, lyrics and audio-text models, pinned to a commit
-        p = snapshot_download(h["repo"], revision=h["revision"], cache_dir=os.path.join(EXT, "hf"))
+        # allow_patterns: fetch only the listed files (e.g. safetensors weights, not a duplicate pickle copy)
+        p = snapshot_download(h["repo"], revision=h["revision"], cache_dir=os.path.join(EXT, "hf"),
+                              allow_patterns=h.get("allow_patterns"))
         print(f"  {h['repo']}@{h['revision'][:8]} ready in {p}", flush=True)
     print("all listening models present and verified")
 
