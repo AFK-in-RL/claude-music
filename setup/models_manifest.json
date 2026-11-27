@@ -398,5 +398,31 @@
    "size": 81058141,
    "sha256": "8c328b45f59d8dd3dff219253ff6a8d6482be57d0133a29140e2febbf8eb8331"
   }
+ ],
+ "hf_snapshots": [
+  {
+   "repo": "adefossez/HTDemucs-ft",
+   "revision": "d74ac89c3a1e874fc78f152555cf4d8533f06cd4",
+   "use": "source separation, 4 stems (best quality)",
+   "licence": "code MIT; weights licence unclear and likely non-commercial (Demucs README): commercial licensees must substitute"
+  },
+  {
+   "repo": "adefossez/HTDemucs-6s",
+   "revision": "3c5ee475be622df764938de97e4281a7b07ffa58",
+   "use": "source separation, 6 stems (adds guitar and piano)",
+   "licence": "as above (README: likely CC BY-NC)"
+  },
+  {
+   "repo": "Systran/faster-whisper-large-v3",
+   "revision": "edaa852ec7e145841d8ffdb056a99866b5f0a478",
+   "use": "lyrics (speech recognition on the vocal stem)",
+   "licence": "MIT"
+  },
+  {
+   "repo": "laion/larger_clap_music",
+   "revision": "a0b4534a14f58e20944452dff00a22a06ce629d1",
+   "use": "open-vocabulary audio-text tags",
+   "licence": "Apache-2.0"
+  }
  ]
 }

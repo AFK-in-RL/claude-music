@@ -74,10 +74,36 @@ def swing(notes, beats):
             "sixteenths": float(len(q) / max(len(ph), 1))}
 
 
-# Per-instrument microtiming (playing ahead of or behind the beat by tens of ms) is deliberately not measured:
-# the transcription model pulls onsets onto the beat grid (tested: a bass rendered 25 ms late and a hi-hat pedal
-# rendered 20 ms late were both transcribed on the beat), and re-timing pitched onsets from the mix's spectrum was
-# too coarse at bass frequencies. It needs separated stems and an audio onset detector.
+# Microtiming is not taken from the transcription: it pulls onsets onto the beat grid (tested: a bass rendered
+# 25 ms late and a hi-hat pedal rendered 20 ms late were both transcribed on the beat). stem_timing() below
+# measures it on separated stems with an audio onset detector instead.
+
+
+def stem_onsets(y, sr):
+    import librosa
+    env = librosa.onset.onset_strength(y=y, sr=sr, hop_length=128)
+    return librosa.onset.onset_detect(onset_envelope=env, sr=sr, hop_length=128, units="time", backtrack=False)
+
+
+def stem_timing(stems, sr, active, ref="drums", window=0.06):
+    """Median onset offset (ms, + = later) of each active stem against the reference stem's nearest onset within
+    +-window; only onsets that have a reference onset nearby count (so it measures playing together, not rhythm)."""
+    if ref not in stems or not active.get(ref):
+        return {}
+    r = stem_onsets(stems[ref], sr)
+    out = {}
+    for k, y in stems.items():
+        if k == ref or not active.get(k):
+            continue
+        o = stem_onsets(y, sr)
+        if len(o) == 0 or len(r) == 0:
+            continue
+        idx = np.clip(np.searchsorted(r, o), 1, len(r) - 1)
+        near = np.where(np.abs(o - r[idx - 1]) < np.abs(o - r[idx]), r[idx - 1], r[idx])
+        d = (o - near)[np.abs(o - near) <= window] * 1000
+        if len(d) >= 20:
+            out[k] = (float(np.median(d)), float(np.percentile(d, 75) - np.percentile(d, 25)), int(len(d)))
+    return out
 
 
 def dynamics(m, sr, beats, downbeats):

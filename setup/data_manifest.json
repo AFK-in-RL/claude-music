@@ -1,0 +1,23 @@
+{
+ "note": "Evaluation and training datasets fetched by `setup_sounds.py --manifest setup/data_manifest.json --dest ext/data` (run with the models environment). Not redistributed. Licences: all CC BY 4.0 except JamendoLyrics (per-track, mostly CC BY-NC-ND: evaluation only, never for training shipped weights).",
+ "items": [
+  {"id": "babyslakh", "url": "https://zenodo.org/api/records/4603870/files/babyslakh_16k.tar.gz/content", "name": "babyslakh_16k.tar.gz",
+   "size": 882818115, "md5": "311096dc2bde7d61c97e930edbfc7f78", "format": "tar.gz", "licence": "CC BY 4.0",
+   "credit": "Manilow, Wichern, Seetharaman, Le Roux: Slakh (BabySlakh subset)", "use": "multi-instrument stems + MIDI"},
+  {"id": "vocadito", "url": "https://zenodo.org/api/records/5578807/files/vocadito.zip/content", "name": "vocadito.zip",
+   "size": 58492257, "md5": "dea40fd18f14d899643c4ba221b33a46", "format": "zip", "licence": "CC BY 4.0",
+   "credit": "Bittner et al.: vocadito", "use": "solo singing f0, notes, lyrics"},
+  {"id": "openmic", "url": "https://zenodo.org/api/records/1432913/files/openmic-2018-v1.0.0.tgz/content", "name": "openmic-2018-v1.0.0.tgz",
+   "size": 2623376754, "md5": "e4ccf187e2bb5ab2e115416e8aafe7f4", "format": "tar.gz", "licence": "CC BY 4.0 (labels); audio from the Free Music Archive under per-clip Creative Commons licences",
+   "credit": "Humphrey, Durand, McFee: OpenMIC-2018", "use": "clip-level instrument labels (20 classes)"},
+  {"id": "musicnet", "url": "https://zenodo.org/api/records/5120004/files/musicnet.tar.gz/content", "name": "musicnet.tar.gz",
+   "size": 11097394998, "md5": "844764911fa0d5b97c97da944a057590", "format": "tar.gz", "licence": "CC BY 4.0 (recordings: Creative Commons or public domain, check each)",
+   "credit": "Thickstun, Harchaoui, Kakade: MusicNet", "use": "classical recordings with note-level instrument labels"},
+  {"id": "musicnet", "url": "https://zenodo.org/api/records/5120004/files/musicnet_metadata.csv/content", "name": "musicnet_metadata.csv",
+   "size": 43775, "md5": "1caef62cee9c875235e62aac368b49d8", "format": "none", "licence": "CC BY 4.0", "credit": "MusicNet", "use": "metadata"}
+ ],
+ "hf_datasets": [
+  {"id": "jamendolyrics", "repo": "jamendolyrics/jamendolyrics", "revision": "de188c963fd4539bc769b3feb83582e5a9595e36",
+   "licence": "per track, mostly CC BY-NC-ND: evaluation only", "use": "lyrics alignment (79 songs, 4 languages)"}
+ ]
+}

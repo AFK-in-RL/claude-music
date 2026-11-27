@@ -1,6 +1,10 @@
 """Download and unpack the sound libraries listed in setup/sounds_manifest.json into ext/sounds/<id>/.
 
   python -u setup_sounds.py [--only id,id] [--record]
+  python -u setup_sounds.py --manifest setup/data_manifest.json --dest ext/data      (evaluation datasets)
+
+A manifest may also list "hf_datasets" ({repo, revision, id}): fetched with huggingface_hub at that revision
+(run with the models environment, which has huggingface_hub).
 
 Downloads resume after interruption (HTTP Range where the server supports it), use a timeout on every read,
 check the published size and checksum where there is one, and are renamed into place only when complete.
@@ -46,16 +50,36 @@ def fetch(url, dest, size=None, tries=5, timeout=TIMEOUT_S):
                         if time.time() - last > 15:
                             tot = f"/{size / 1e6:.0f}" if size else ""
                             print(f"    {got / 1e6:.0f}{tot} MB", flush=True); last = time.time()
-            if size and os.path.getsize(part) != size:
-                raise IOError(f"size {os.path.getsize(part)} != expected {size}")
+            if size and os.path.getsize(part) < size:     # server closed early: keep the bytes and resume
+                raise ConnectionError(f"connection closed at {os.path.getsize(part)} of {size} bytes")
+            if size and os.path.getsize(part) > size:
+                raise IOError(f"size {os.path.getsize(part)} exceeds expected {size}")
             os.replace(part, dest)
             return
-        except Exception as e:  # network errors: retry with resume; a wrong final size restarts from zero
+        except Exception as e:  # network errors: retry with resume; only an oversized file restarts from zero
             print(f"    attempt {attempt} failed: {e}", flush=True)
-            if isinstance(e, IOError) and "expected" in str(e):
+            if isinstance(e, IOError) and "exceeds expected" in str(e):
                 os.remove(part)
+            elif ("SSL" in str(e) or "timed out" in str(e)) and _curl(url, part, timeout):
+                # some hosts break Python's TLS handshake on this network but work with the system curl
+                if not size or os.path.getsize(part) == size:
+                    os.replace(part, dest)
+                    return
+                print(f"    curl got {os.path.getsize(part)} bytes, expected {size}", flush=True)
             time.sleep(min(60, 5 * attempt))
     raise SystemExit(f"giving up on {url}")
+
+
+def _curl(url, part, timeout):
+    exe = shutil.which("curl")
+    if not exe:
+        return False
+    print("    retrying with curl", flush=True)
+    r = subprocess.run([exe, "-fL", "-sS", "--connect-timeout", str(timeout), "--max-time", "3600", "-C", "-",
+                        "-A", "musicears-setup", "-o", part, url], capture_output=True, text=True)
+    if r.returncode != 0:
+        print(f"    curl failed ({r.returncode}): {r.stderr.strip()[:200]}", flush=True)
+    return r.returncode == 0
 
 
 def safe_zip_extract(zpath, dest):
@@ -86,10 +110,21 @@ def extract(path, fmt, dest):
 
 
 def main():
+    global MAN, SOUNDS
     args = sys.argv[1:]
     only = set(args[args.index("--only") + 1].split(",")) if "--only" in args else None
     record = "--record" in args
+    if "--manifest" in args:
+        MAN = os.path.abspath(args[args.index("--manifest") + 1])
+    if "--dest" in args:
+        SOUNDS = os.path.abspath(args[args.index("--dest") + 1])
     man = json.load(open(MAN, encoding="utf-8"))
+    for h in man.get("hf_datasets", []):
+        if only is None or h["id"] in only:
+            from huggingface_hub import snapshot_download
+            p = snapshot_download(h["repo"], repo_type="dataset", revision=h["revision"],
+                                  local_dir=os.path.join(SOUNDS, h["id"]))
+            print(f"  {h['id']}: {h['repo']}@{h['revision'][:8]} in {p}", flush=True)
     os.makedirs(DL, exist_ok=True)
     items = [it for it in man["items"] if (only is None or it["id"] in only)
              and (it.get("platform") != "windows" or os.name == "nt")]

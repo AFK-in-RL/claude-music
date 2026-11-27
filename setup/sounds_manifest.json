@@ -1,34 +1,215 @@
 {
  "note": "Sound libraries fetched by setup_sounds.py into ext/sounds/<id>/ (archives kept in ext/downloads/). None are redistributed by this repository. sha256 values marked 'tofu' were recorded on the maintainer's first download (no published checksum); published ones are from GitHub release digests.",
  "items": [
-  {"id": "sfizz", "url": "https://github.com/sfztools/sfizz/releases/download/1.2.3/sfizz-1.2.3-win64.zip", "size": 8286178, "format": "zip", "platform": "windows",
-   "licence": "BSD-2-Clause", "credit": "sfizz (sfztools)", "use": "SFZ renderer (sfizz_render)"},
-  {"id": "vpo", "url": "https://archive.org/download/virtual-playing-orchestra-3-2-wave-files/Virtual-Playing-Orchestra3-2-wave-files.zip", "size": 616114842, "md5": "c4a7fe5cd206d1452ccdcafd9d9f50a4", "format": "zip",
-   "licence": "Virtual Playing Orchestra terms: free to make music with, including commercially; no repackaging for profit", "credit": "Virtual Playing Orchestra (Paul Battersby)", "use": "orchestra samples"},
-  {"id": "vpo", "url": "https://virtualplaying.com/vp-downloads/Virtual-Playing-Orchestra3-3-standard-scripts.zip", "size": 544010, "timeout": 180, "format": "zip", "licence": "as above", "credit": "Virtual Playing Orchestra", "use": "orchestra SFZ (standard)"},
-  {"id": "vpo", "url": "https://virtualplaying.com/vp-downloads/Virtual-Playing-Orchestra3-3-performance-scripts.zip", "size": 361503, "timeout": 180, "format": "zip", "licence": "as above", "credit": "Virtual Playing Orchestra", "use": "orchestra SFZ (performance)"},
-  {"id": "sonatina", "url": "https://github.com/peastman/sso/archive/refs/tags/v4.0.zip", "format": "zip", "name": "sso-v4.0.zip",
-   "licence": "Creative Commons Sampling Plus 1.0 (credit required; no advertising use)", "credit": "Sonatina Symphonic Orchestra (Mattias Westlund; v4 by Peter Eastman)", "use": "orchestra"},
-  {"id": "salamander", "url": "https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/SalamanderGrandPiano-SFZ%2BFLAC-V3%2B20200602.tar.gz", "size": 741757374, "format": "tar.gz", "name": "SalamanderGrandPiano-SFZ+FLAC-V3+20200602.tar.gz",
-   "licence": "CC-BY 3.0", "credit": "Salamander Grand Piano by Alexander Holm", "use": "grand piano"},
-  {"id": "meatbass", "url": "https://github.com/sfzinstruments/karoryfer.meatbass/releases/download/v1.001/Karoryfer.Meatbass.v1.001.zip", "size": 255425351, "format": "zip", "licence": "CC0", "credit": "Karoryfer Samples", "use": "upright bass"},
-  {"id": "weresax", "url": "https://github.com/sfzinstruments/karoryfer.weresax/releases/download/v1.003/Karoryfer.Weresax.v.1.003.zip", "size": 197565664, "sha256": "916dcb44b2ec8f03a3578c374dd1f1fdaa43e9e0264d921f65da2a339539d2ba", "format": "zip", "licence": "CC0", "credit": "Karoryfer Samples", "use": "alto sax"},
-  {"id": "bearsax", "url": "https://github.com/sfzinstruments/karoryfer.bear-sax/releases/download/v1.004/Karoryfer.Bear_Sax.v1.004.zip", "size": 131505201, "format": "zip", "licence": "CC0", "credit": "Karoryfer Samples", "use": "baritone sax"},
-  {"id": "growlybass", "url": "https://github.com/sfzinstruments/karoryfer.growlybass/releases/download/v1.002/Karoryfer.Growlybass.v1.002.zip", "size": 167454256, "format": "zip", "licence": "CC0", "credit": "Karoryfer Samples", "use": "electric bass"},
-  {"id": "gogodze", "url": "https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii/releases/download/v1.001/Karoryfer_Gogodze_Phu_vol_II.v1.001.zip", "size": 139517148, "format": "zip", "licence": "CC0", "credit": "Karoryfer Samples", "use": "drum kit"},
-  {"id": "bigrusty", "url": "https://github.com/sfzinstruments/karoryfer.big-rusty-drums/releases/download/v1.100/Big_Rusty_Drums_1100.zip", "size": 619600370, "format": "zip", "licence": "CC0", "credit": "Karoryfer Samples", "use": "rock/pop drum kit"},
-  {"id": "swirly", "url": "https://github.com/sfzinstruments/karoryfer.swirly-drums/releases/download/v1.104/Swirly.Drums_1104.zip", "size": 868594745, "format": "zip", "licence": "CC0", "credit": "Karoryfer Samples", "use": "brushed jazz kit"},
-  {"id": "virtuosity", "url": "https://github.com/sfzinstruments/virtuosity_drums/releases/download/v0.925/Virtuosity_Drums_v0.925.zip", "size": 1227151376, "sha256": "c6c5d0fe11a394e94be3146a950c3377ec102cb57d189d5a23cec26183d1963a", "format": "zip", "licence": "CC0", "credit": "Versilian Studios", "use": "jazz kit with sticks"},
-  {"id": "shinyguitar", "url": "https://github.com/sfzinstruments/karoryfer.shinyguitar/releases/download/v1.002/Karoryfer.Shinyguitar.v1.002.zip", "size": 368411844, "format": "zip", "licence": "CC0", "credit": "Karoryfer Samples", "use": "archtop jazz guitar"},
-  {"id": "synthperc", "url": "https://freepats.zenvoid.org/Percussion/SynthesizerPercussion/SynthesizerPercussion-SFZ-20220718.7z", "size": 1853650, "format": "7z", "licence": "CC0", "credit": "FreePats", "use": "analog drum machine sounds"},
-  {"id": "shamisen", "url": "https://yukinisuzume.up.seesaa.net/image/yukishami20v1.sf2", "size": 9659806, "format": "none",
-   "licence": "author's terms: free use in songs, including commercial", "credit": "yukinisuzume", "use": "shamisen (SF2; very loud, lower its gain)"},
-  {"id": "koto_wav", "url": "https://yukinisuzume.up.seesaa.net/image/koto.rar", "size": 15639364, "format": "rar",
-   "licence": "author's terms: free use in songs, including commercial", "credit": "yukinisuzume", "use": "koto WAV samples (mapping written by musicears)"},
-  {"id": "taiko", "url": "https://github.com/floe-audio/Taiko-Drums/releases/download/v1.1/Floe.Ports.-.Taiko.Drums.Package.floe-pkg", "size": 9597714, "sha256": "18ea413db9f78442abd7d164d1dccc72454d095176d44c1204559425baf8d742", "format": "zip", "name": "Taiko-Drums-v1.1.zip",
-   "licence": "CC-BY-SA 4.0 (credit; share-alike may extend to renders: check before publishing music made with it)", "credit": "SCC Taiko Drums (Floe port)", "use": "taiko"}
+  {
+   "id": "sfizz",
+   "url": "https://github.com/sfztools/sfizz/releases/download/1.2.3/sfizz-1.2.3-win64.zip",
+   "size": 8286178,
+   "format": "zip",
+   "platform": "windows",
+   "licence": "BSD-2-Clause",
+   "credit": "sfizz (sfztools)",
+   "use": "SFZ renderer (sfizz_render)"
+  },
+  {
+   "id": "vpo",
+   "url": "https://archive.org/download/virtual-playing-orchestra-3-2-wave-files/Virtual-Playing-Orchestra3-2-wave-files.zip",
+   "size": 616114842,
+   "md5": "c4a7fe5cd206d1452ccdcafd9d9f50a4",
+   "format": "zip",
+   "licence": "Virtual Playing Orchestra terms: free to make music with, including commercially; no repackaging for profit",
+   "credit": "Virtual Playing Orchestra (Paul Battersby)",
+   "use": "orchestra samples"
+  },
+  {
+   "id": "vpo",
+   "url": "https://virtualplaying.com/vp-downloads/Virtual-Playing-Orchestra3-3-standard-scripts.zip",
+   "size": 544010,
+   "timeout": 180,
+   "format": "zip",
+   "licence": "as above",
+   "credit": "Virtual Playing Orchestra",
+   "use": "orchestra SFZ (standard)"
+  },
+  {
+   "id": "vpo",
+   "url": "https://virtualplaying.com/vp-downloads/Virtual-Playing-Orchestra3-3-performance-scripts.zip",
+   "size": 361503,
+   "timeout": 180,
+   "format": "zip",
+   "licence": "as above",
+   "credit": "Virtual Playing Orchestra",
+   "use": "orchestra SFZ (performance)"
+  },
+  {
+   "id": "sonatina",
+   "url": "https://github.com/peastman/sso/archive/refs/tags/v4.0.zip",
+   "format": "zip",
+   "name": "sso-v4.0.zip",
+   "licence": "Creative Commons Sampling Plus 1.0 (credit required; no advertising use)",
+   "credit": "Sonatina Symphonic Orchestra (Mattias Westlund; v4 by Peter Eastman)",
+   "use": "orchestra"
+  },
+  {
+   "id": "salamander",
+   "url": "https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/SalamanderGrandPiano-SFZ%2BFLAC-V3%2B20200602.tar.gz",
+   "size": 741757374,
+   "format": "tar.gz",
+   "name": "SalamanderGrandPiano-SFZ+FLAC-V3+20200602.tar.gz",
+   "licence": "CC-BY 3.0",
+   "credit": "Salamander Grand Piano by Alexander Holm",
+   "use": "grand piano",
+   "sha256": "b7760e168494cf095344e217b0af013fc449ad033abbbdf1c65211cf11dc038b",
+   "sha256_source": "tofu"
+  },
+  {
+   "id": "meatbass",
+   "url": "https://github.com/sfzinstruments/karoryfer.meatbass/releases/download/v1.001/Karoryfer.Meatbass.v1.001.zip",
+   "size": 255425351,
+   "format": "zip",
+   "licence": "CC0",
+   "credit": "Karoryfer Samples",
+   "use": "upright bass",
+   "sha256": "bc053061d4f39fb76ba56bc1f323efa228d1f63757c331738812479bcf04fe96",
+   "sha256_source": "tofu"
+  },
+  {
+   "id": "weresax",
+   "url": "https://github.com/sfzinstruments/karoryfer.weresax/releases/download/v1.003/Karoryfer.Weresax.v.1.003.zip",
+   "size": 197565664,
+   "sha256": "916dcb44b2ec8f03a3578c374dd1f1fdaa43e9e0264d921f65da2a339539d2ba",
+   "format": "zip",
+   "licence": "CC0",
+   "credit": "Karoryfer Samples",
+   "use": "alto sax"
+  },
+  {
+   "id": "bearsax",
+   "url": "https://github.com/sfzinstruments/karoryfer.bear-sax/releases/download/v1.004/Karoryfer.Bear_Sax.v1.004.zip",
+   "size": 131505201,
+   "format": "zip",
+   "licence": "CC0",
+   "credit": "Karoryfer Samples",
+   "use": "baritone sax",
+   "sha256": "66c28ea361c86943b2e2bcda6ca48cf105fec4f60a8f40e7c6bbf584be45c654",
+   "sha256_source": "tofu"
+  },
+  {
+   "id": "growlybass",
+   "url": "https://github.com/sfzinstruments/karoryfer.growlybass/releases/download/v1.002/Karoryfer.Growlybass.v1.002.zip",
+   "size": 167454256,
+   "format": "zip",
+   "licence": "CC0",
+   "credit": "Karoryfer Samples",
+   "use": "electric bass",
+   "sha256": "b92dca75494fa39d6e8d8b8addaabfe70c5aaa59b5f9a0f624be6de51a2374bc",
+   "sha256_source": "tofu"
+  },
+  {
+   "id": "gogodze",
+   "url": "https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii/releases/download/v1.001/Karoryfer_Gogodze_Phu_vol_II.v1.001.zip",
+   "size": 139517148,
+   "format": "zip",
+   "licence": "CC0",
+   "credit": "Karoryfer Samples",
+   "use": "drum kit",
+   "sha256": "3ff7728f82001af2144e42d94c29770cded57389018e27d4a281f1a0496f7d49",
+   "sha256_source": "tofu"
+  },
+  {
+   "id": "bigrusty",
+   "url": "https://github.com/sfzinstruments/karoryfer.big-rusty-drums/releases/download/v1.100/Big_Rusty_Drums_1100.zip",
+   "size": 619600370,
+   "format": "zip",
+   "licence": "CC0",
+   "credit": "Karoryfer Samples",
+   "use": "rock/pop drum kit",
+   "sha256": "d4a9990acd19376d91ce446dae415c81428728b5adebb6a88eddbb3a6aac8744",
+   "sha256_source": "tofu"
+  },
+  {
+   "id": "swirly",
+   "url": "https://github.com/sfzinstruments/karoryfer.swirly-drums/releases/download/v1.104/Swirly.Drums_1104.zip",
+   "size": 868594745,
+   "format": "zip",
+   "licence": "CC0",
+   "credit": "Karoryfer Samples",
+   "use": "brushed jazz kit",
+   "sha256": "dbeb1ad04052da1bada490ced8cc7d9fdd3b21ea90f7c6020269968b70f836c3",
+   "sha256_source": "tofu"
+  },
+  {
+   "id": "virtuosity",
+   "url": "https://github.com/sfzinstruments/virtuosity_drums/releases/download/v0.925/Virtuosity_Drums_v0.925.zip",
+   "size": 1227151376,
+   "sha256": "c6c5d0fe11a394e94be3146a950c3377ec102cb57d189d5a23cec26183d1963a",
+   "format": "zip",
+   "licence": "CC0",
+   "credit": "Versilian Studios",
+   "use": "jazz kit with sticks"
+  },
+  {
+   "id": "shinyguitar",
+   "url": "https://github.com/sfzinstruments/karoryfer.shinyguitar/releases/download/v1.002/Karoryfer.Shinyguitar.v1.002.zip",
+   "size": 368411844,
+   "format": "zip",
+   "licence": "CC0",
+   "credit": "Karoryfer Samples",
+   "use": "archtop jazz guitar",
+   "sha256": "23cf4030cbf9ce9e2c84d7cbb1c022fbca124bfff0ad118a14eda7cf6c921d7b",
+   "sha256_source": "tofu"
+  },
+  {
+   "id": "synthperc",
+   "url": "https://freepats.zenvoid.org/Percussion/SynthesizerPercussion/SynthesizerPercussion-SFZ-20220718.7z",
+   "size": 1853650,
+   "format": "7z",
+   "licence": "CC0",
+   "credit": "FreePats",
+   "use": "analog drum machine sounds",
+   "sha256": "dbb2e5bb8268022fffa6dcc3d11a93368316038bf3ae81a965c58e9d490ed23b",
+   "sha256_source": "tofu"
+  },
+  {
+   "id": "shamisen",
+   "url": "https://yukinisuzume.up.seesaa.net/image/yukishami20v1.sf2",
+   "size": 9659806,
+   "format": "none",
+   "licence": "author's terms: free use in songs, including commercial",
+   "credit": "yukinisuzume",
+   "use": "shamisen (SF2; very loud, lower its gain)",
+   "sha256": "0ca75ee55c36c7a7d4ce86c28a565ec21ea0124ad5c72a6393280c32e2b77357",
+   "sha256_source": "tofu"
+  },
+  {
+   "id": "koto_wav",
+   "url": "https://yukinisuzume.up.seesaa.net/image/koto.rar",
+   "size": 15639364,
+   "format": "rar",
+   "licence": "author's terms: free use in songs, including commercial",
+   "credit": "yukinisuzume",
+   "use": "koto WAV samples (mapping written by musicears)",
+   "sha256": "36ca518b45f8275eb548707a20f9906cd86dccb90b76102e378ff5334785e0ab",
+   "sha256_source": "tofu"
+  },
+  {
+   "id": "taiko",
+   "url": "https://github.com/floe-audio/Taiko-Drums/releases/download/v1.1/Floe.Ports.-.Taiko.Drums.Package.floe-pkg",
+   "size": 9597714,
+   "sha256": "18ea413db9f78442abd7d164d1dccc72454d095176d44c1204559425baf8d742",
+   "format": "zip",
+   "name": "Taiko-Drums-v1.1.zip",
+   "licence": "CC-BY-SA 4.0 (credit; share-alike may extend to renders: check before publishing music made with it)",
+   "credit": "SCC Taiko Drums (Floe port)",
+   "use": "taiko"
+  }
  ],
  "manual": [
-  {"id": "unreal_koto", "page": "https://sfzlab.github.io/sfz-website/instruments/unreal-instruments/koto/", "why": "hosted on Google Drive behind a confirmation page; licence forbids redistribution", "licence": "free for commercial use, no credit needed, no redistribution"}
+  {
+   "id": "unreal_koto",
+   "page": "https://sfzlab.github.io/sfz-website/instruments/unreal-instruments/koto/",
+   "why": "hosted on Google Drive behind a confirmation page; licence forbids redistribution",
+   "licence": "free for commercial use, no credit needed, no redistribution"
+  }
  ]
 }

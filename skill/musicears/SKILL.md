@@ -26,7 +26,7 @@ Run every Python command with `-u` so progress lines appear. If an environment i
    {{MODELS_PY}} -u -m musicears.listen <audio file> --out <project folder>/listen/<name>
    ```
    Video and mp3 work if soundfile/ffmpeg can read them; otherwise extract a wav first.
-2. Read `report.txt` **in full** before saying anything. It has: tempo (per 30 s, with metrical-level switches flagged), meter, key candidates and the pitch-class mix, instrument classes from the transcription, instrument tags per 4 bars, repeated sections (by melody line, pitch content and chords), then every bar with its chords and notes per instrument.
+2. Read `report.txt` **in full** before saying anything. It has: tempo (per 30 s, with metrical-level switches flagged), meter, key candidates and the pitch-class mix, instrument classes from the transcription, AudioSet tags per 4 bars, INSTRUMENTS (20 instruments scored per 10 s against a presence threshold), repeated sections (by melody line, pitch content and chords), PERFORMANCE (tempo stretches, swing, dynamics, articulation, drum patterns), PRODUCTION (loudness, spectrum, hum and noise, stereo, panning), STEMS (separated vocals/drums/bass/guitar/piano/other with tags and timing; VOICE, sung MELODY and LYRICS), then every bar with its chords, lyric words, the sung line and the notes per instrument.
 3. Look before concluding when it matters: draw a zoomed image of the passage and read it.
    ```
    {{CORE_PY}} -u -m musicears.views <audio> <out prefix> <t0> <t1> --beats <listen dir>/beats.json
@@ -40,14 +40,18 @@ Run every Python command with `-u` so progress lines appear. If an environment i
 
 Read `references/listening-guide.md` before your first analysis in a session. It explains each report section and the known failure modes; skipping it leads to confident wrong answers (for example a tempo off by 2x, or "clarinet" for an oboe).
 
-### How far to trust each part (measured on 9 blind synthetic songs and one 1940 recording)
+### How far to trust each part (blind synthetic songs, a 1940 recording, and public annotated datasets)
 
 | Report item | Reliability | Notes |
 |---|---|---|
 | tempo, meter, key, chords (major/minor level), form | high (about 100% on clean music) | tempo may be at half or double the felt beat; static harmony makes chord repeats meaningless |
 | melody notes | moderate (60% of notes on an old recording; some instruments' lines are dropped) | confirm important passages in an image |
-| exact instrument names | low (about 60% for melody, near 0 for bass) | families are better; check timbre in images |
-| vocals present or not | weak evidence only | the transcription's "Singing Voice" class also catches trombone and cello |
+| instruments present (INSTRUMENTS) | high on real recordings for guitar, piano, voice, violin, drums, synthesizer, sax; lower for clarinet, organ, flute, mandolin | on synthetic renders (including your compositions) winds are near chance; mean average precision 0.86 real, 0.65 synthetic |
+| instrument names from the transcription classes | low (about 60% for melody, near 0 for bass) | use INSTRUMENTS and the stems instead |
+| voice present (VOICE) | good | from the separated vocal stem; the transcription's "Singing Voice" class alone also catches trombone and cello |
+| sung melody | moderate (note F 0.64 on solo singers; humans agree at 0.75) | lower on separated vocals; durations loose |
+| lyrics | rough (about 1 word in 4 wrong on real songs, English worse than German) | repeated lines may be missing; quote as "the recognition reads" |
+| performance, production numbers | validated on renders with known settings | read the guide's caveats (timing size halved, no reverb time) |
 
 ## Composing
 
@@ -90,5 +94,5 @@ Keep everything the user may want later (the .py score, outputs) in their projec
 ## Limits to state plainly
 
 - The default sound library (GeneralUser GS) is demo quality; better libraries may be installed in `{{ROOT}}/ext/sounds` (see README). The render is only as realistic as the samples.
-- Analysis models were trained on Western recordings; Japanese instruments, old recordings and dense mixes are less reliable.
+- Analysis models were trained on Western recordings; Japanese instruments, old recordings and dense mixes are less reliable. Neither the 20 instrument classes nor the AudioSet labels name Japanese instruments (AudioSet's nearest are Zither, Sitar and Gong): identify shamisen, koto, shakuhachi or taiko from images and context, and say it is a judgement.
 - Verification checks that what you wrote is audible and coherent; it cannot judge whether it is beautiful. Say so instead of claiming it sounds good.

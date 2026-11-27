@@ -59,6 +59,10 @@ def main():
         ASTForAudioClassification.from_pretrained(h["repo"], revision=h["revision"], cache_dir=os.path.join(EXT, "hf"),
                                                   use_safetensors=True)
         print(f"  {h['repo']}@{h['revision'][:8]} ready")
+    from huggingface_hub import snapshot_download
+    for h in m.get("hf_snapshots", []):     # separation, lyrics and audio-text models, pinned to a commit
+        p = snapshot_download(h["repo"], revision=h["revision"], cache_dir=os.path.join(EXT, "hf"))
+        print(f"  {h['repo']}@{h['revision'][:8]} ready in {p}", flush=True)
     print("all listening models present and verified")
 
 

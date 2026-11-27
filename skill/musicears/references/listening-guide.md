@@ -4,9 +4,9 @@ How each part of `report.txt` is made, what it is good for, and how it fails. Th
 on synthetic multi-instrument songs (known answers) and from a 1940 orchestral recording checked against a
 reference score. Read this once per session before analysing music.
 
-Contents: 1 Tempo and meter · 2 Key and scale · 3 Chords · 4 Notes and instrument classes · 5 Instrument tags ·
+Contents: 1 Tempo and meter · 2 Key and scale · 3 Chords · 4 Notes and instrument classes · 5 Instruments ·
 6 Repetition and form · 7 Reading images · 8 Answering the user · 9 Measured accuracy · 10 Performance ·
-11 Production
+11 Production · 12 Stems, voice, sung melody and lyrics
 
 ## 1 Tempo and meter (Beat This!)
 
@@ -59,18 +59,45 @@ Contents: 1 Tempo and meter · 2 Key and scale · 3 Chords · 4 Notes and instru
   tests of synthetic songs. When the melody matters, read it from an image as well (section 7).
 - Octave doublings (violins in octaves) appear as pairs like [D4 D5]; the melody is usually the upper one.
 
-## 5 Instrument tags (AST, AudioSet labels)
+## 5 Instruments: AUDIO TAGS (AST, AudioSet labels) and INSTRUMENTS (20 classes)
 
-- Probabilities are small on synthetic audio (0.01-0.2) and somewhat larger on real recordings (up to 0.35 for
-  violin). Compare labels with each other, block by block, not with a fixed threshold.
-- Reliable when it is the top label: Trumpet, Flute, Violin, Electric piano, Marimba/xylophone. Weak: bass
-  instruments (almost never named), guitars, harp.
-- Known bias on General MIDI sounds: "Clarinet" as the top label was an oboe in 4 of 4 cases; a real clarinet
-  rarely got "Clarinet". On real recordings this bias is untested.
+Two views of the same model. AUDIO TAGS prints raw AudioSet labels (more instruments, such as harmonica, harp,
+sitar, zither, gong; no Japanese instruments by name); INSTRUMENTS scores 20 common instruments with a presence
+threshold and measured accuracy.
+
+**INSTRUMENTS** (`musicears.instrument_probe`): 10 s windows; each number is score / threshold, so 1.0x is the
+boundary (thresholds set for best F1 on labelled real recordings). The scorer is the mean of a probe trained on
+OpenMIC-2018 and the AudioSet labels mapped to the 20 classes (or the mapping alone if no probe is installed; the
+section header says which). Average precision per class (1.0 = perfect ranking; chance = share of positives):
+
+| instrument | real recordings (OpenMIC test, 5,085 clips) | synthetic renders (BabySlakh, 10 s windows) |
+|---|---|---|
+| guitar, piano, voice, violin, cymbals, drums, synthesizer | 0.98-0.997 | guitar 0.93, piano 0.95, drums 0.985, synthesizer 0.45 (chance 0.35) |
+| saxophone, mallet percussion, cello | 0.89-0.94 | saxophone 0.11 (chance 0.07), mallets 0.47 (chance 0.12) |
+| trumpet, trombone, ukulele, banjo, bass | 0.76-0.90 | trumpet 0.94, trombone 0.51 (chance 0.04), bass 0.95 (chance 0.91) |
+| accordion, flute, mandolin, organ | 0.66-0.75 | flute 0.34 (chance 0.19), organ 0.55 (chance 0.17) |
+| clarinet | 0.56 | not scored |
+| mean | 0.86 (mapping alone 0.825, probe alone 0.867) | 0.65 (mapping alone 0.656, probe alone 0.641) |
+
+- On real recordings trust the strong classes; for clarinet, organ, mandolin, flute and accordion say "possibly".
+- On synthetic audio (General MIDI or sampled-instrument renders, including your own compositions) the wind
+  classes are weak: saxophone and flute are barely better than chance. Use images (section 7) for winds.
+- "bass" was the biggest gain from the probe on real recordings (AP 0.46 with the AudioSet labels, 0.76 now).
+- Stems: the STEMS section prints the same scores per separated stem (INSTR). That is not validated (the probe
+  saw only full mixes); use it to name what is in a stem, together with the stem's AST tags.
+
+**AUDIO TAGS** (raw AudioSet labels, 3 s windows averaged per 4 bars):
+- Probabilities are small (0.001-0.2): the F1-best thresholds on real recordings are 0.001-0.04. Compare labels
+  with each other, block by block, not with a fixed threshold.
+- On General MIDI renders the top label was often wrong: "Clarinet" was an oboe in 4 of 4 cases, bass
+  instruments were almost never named, guitars and harp were weak. On real recordings the same labels are far
+  better (table above), so the earlier weakness was largely the synthetic sounds.
 - Tags for the last block (the decay after the music ends) are unreliable.
-- Singing labels at 0.01-0.03 are not evidence of a voice; a sung lead typically scores far higher. Say "probably
-  instrumental, weak hints of a voice near ..." rather than claiming a singer.
+- Singing labels at 0.01-0.03 are not evidence of a voice; check the STEMS section's VOICE line (section 12).
 - For one passage, run `musicears.segment` (3 s windows) instead of reading the 4-bar averages.
+- Licence note: the probe is trained locally (`python -u -m musicears.instrument_probe train`) from OpenMIC, whose
+  audio is mostly under non-commercial licences; `train --open-only` uses only CC BY / CC0 / public-domain clips
+  (mean AP 0.823 on real recordings, no better than the mapping alone).
 
 ## 6 Repetition and form
 
@@ -140,9 +167,12 @@ Validated on renders with known settings (`eval/eval_expressive.py`, all 12 chec
 | articulation | sounding length / time to next note, top line per class | staccato 0.52 (threshold 0.55: little margin, release tails lengthen notes), legato 1.00 |
 | drums | most common 16-step pattern per drum, share of offbeat-16th hits | the transcription relabels drums: a jazz ride came out as low tom and cabasa, so read patterns by position, not by name |
 
-Not measured on purpose: playing ahead of or behind the beat. The transcription pulls onsets onto the grid (a bass
-rendered 25 ms late and a hi-hat 20 ms late were both transcribed on the beat), so it needs separated stems.
-Vibrato needs a pitch tracker (not installed yet); read it from images (wavy lines).
+Playing ahead of or behind the beat is never taken from the transcription: it pulls onsets onto the grid (a bass
+rendered 25 ms late and a hi-hat 20 ms late were both transcribed on the beat). The STEMS section's TIMING line
+measures it on separated stems instead, with these limits: a bass played exactly with the kick reads about +9 ms
+(slower attack), and a bass 25 ms late read +20 ms (the size comes out roughly halved because kick bleed in the
+bass stem adds on-beat onsets). Use it for direction ("the bass sits clearly behind the drums"), not exact
+milliseconds; differences under about 10 ms mean nothing.
 
 ## 11 Production (PRODUCTION section)
 
@@ -157,3 +187,50 @@ Vibrato needs a pitch tracker (not installed yet); read it from images (wavy lin
 Not measured on purpose: reverberation time. Decay-based estimates measured the instruments' own release instead
 of the room (a dry mix read longer than a reverberant one). Judge space from images (tails after notes) and say
 it is a judgement.
+
+## 12 Stems, voice, sung melody and lyrics (STEMS section, and Voice / Lyrics rows in BARS)
+
+**Separation** (Demucs): vocals, drums and bass come from htdemucs_ft, guitar, piano and other from htdemucs_6s
+(the 6-stem model put a plucked upright bass into its guitar stem). Each stem line gives its level against the
+sum of stems and the share of seconds it is active; low-level activity in a stem is often bleed of other parts.
+
+**VOICE**: voice counts as present where the vocal stem is within 12 dB of the mix and not near silence. A 1940
+orchestral recording with no singer read "no sustained voice (vocal stem active 4%)". When present, the line
+gives the pitched-frame share, range, median note and vibrato.
+- Pitch contour (torchcrepe, with a level gate: frames more than 40 dB below the stem's loud frames are unpitched).
+  On 40 solo singers (vocadito): raw pitch accuracy 0.98, voicing recall 0.99. False voicing 0.21, but 0.07 when
+  note edges may differ by 50 ms: pitched stretches run slightly long at note ends.
+
+**MELODY / "Voice (stem)" rows in BARS**: note boundaries from YourMT3 run on the vocal stem, pitch from the
+contour (median inside each note). The singer's median offset from A440 is printed and removed before naming
+notes, so a singer 30 cents flat is not rounded onto the wrong semitone.
+- vocadito, onset within 50 ms and pitch within 50 cents: F-measure 0.64. Two human annotators agree at 0.75;
+  YourMT3's own pitches give 0.49 and the contour alone 0.53 (YourMT3 finds onsets better, 0.72 vs 0.59 onset
+  F; the contour has the better pitch). Validated on solo singing only: on separated vocals expect lower,
+  especially where backing vocals or a lead instrument leak into the stem.
+- Note ends are weak (with offsets also scored, F is about 0.36). Read durations loosely.
+
+**LYRICS** (Whisper large-v3 on the whole vocal stem; every segment is shown, and its words appear per bar in
+BARS as `word@beat`). Word error rate (edits / reference words):
+
+| data | result |
+|---|---|
+| 79 real songs, separated vocals (JamendoLyrics) | 0.24 overall (two runs): English 0.30-0.31, French 0.28, German 0.13-0.14, Spanish 0.21-0.22; language identified 79/79 |
+| 40 solo singers (vocadito) | English 0.10 (17 clips), French 0.13 (9), Tagalog 0.20 (6); Catalan, Spanish, Hawaiian 0.5-0.6 (1-2 clips each); Mandarin 0.12 character error rate (2 clips) |
+
+Read lyrics as "the recognition reads ...", never as the official text. Known failure modes:
+- Repeated lines can be missing: three sung repeats of a line came out once. Do not count repeats from the text;
+  use the melody and form sections.
+- Invented text where nobody sings clearly: "Thank you for watching" on a held final note; "Thank you." in
+  instrumental gaps when stretches without voice were sent to the recogniser.
+- Syllable singing ("la la la") can give nothing at all or a long loop; segments with very repetitive text are
+  marked "possibly a decoding loop" (sung choruses can trigger this too, so they are marked, not removed).
+- Less common languages: word boundaries and close-language confusion (Catalan read as Spanish once).
+- Two filters were tested and rejected because they removed real lyrics: Whisper's no-speech probability
+  (0.45-0.83 on correctly recognised sung lines; error rate 0.24 -> 0.43) and dropping repetitive segments
+  (0.24 -> 0.27). Decoding each sung phrase separately recovers repeated lines but is worse overall (0.26 and
+  0.27 in two runs, against 0.24 and 0.24 for the whole stem; the run-to-run spread from Whisper's retry sampling
+  was 0.001 for the whole stem and 0.01 per phrase). Its apparent advantage for English (0.27 vs 0.31) did not
+  repeat in the second run (0.31 vs 0.30). It remains available as
+  `vocals.lyrics(..., clips=vocals.voiced_clips(vocals.phrases(t, f0), vocal, mix, sr))`, e.g. to check whether
+  a line is repeated.

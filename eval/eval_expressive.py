@@ -79,6 +79,10 @@ def main():
     cases["tempo"] = (write("tempo", s), {"accelerando": (s.sec(16), s.sec(32)), "ritardando": (s.sec(48), s.sec(64))})
     cases["late_hihat"] = (write("late_hihat", band(Score("h", bpm=110, seed=5), humanize=False, hh_late_ms=20)),
                            {"hihat_minus_ride_ms": 20})
+    cases["late_bass"] = (write("late_bass", band(Score("l", bpm=110, seed=5), humanize=False, bass_late_ms=25)),
+                          {"bass_minus_drums_ms": 25})
+    cases["tight_bass"] = (write("tight_bass", band(Score("l", bpm=110, seed=5), humanize=False, bass_late_ms=0)),
+                           {"bass_minus_drums_ms": 0})
     cases["pans"] = (write("pans", band(Score("p", bpm=110, seed=6), pans={"melody": -0.7, "piano": 0.0, "violin": 0.7})),
                      {"pan_Pipe": -0.7, "pan_Strings": 0.7})
     cases["dry"] = (write("dry", band(Score("r", bpm=110, seed=7)), reverb=0.0), {"rt60": "small"})
@@ -116,6 +120,16 @@ def report(cases):
     # microtiming is not measured (transcription snaps onsets to the grid): the report must not claim it
     rows.append(("no microtiming claimed", "timing absent" if "timing" not in P("late_hihat") else "timing present",
                  "timing" not in P("late_hihat")))
+    T = lambda n: json.load(open(os.path.join(OUT, n, "stems.json")))["stem_timing"]
+    late, tight = T("late_bass").get("bass"), T("tight_bass").get("bass")
+    if late and tight:
+        shift = float(late[0]) - float(tight[0])
+        # what the stem onsets can do: show the direction of a 25 ms lag; the size comes out about halved because
+        # kick bleed in the bass stem mixes on-beat onsets in (measured 2026-11-27: +12 ms for a 25 ms lag)
+        rows.append(("bass 25 ms late shows as later than tight (separated stems; size roughly halved)",
+                     f"late {float(late[0]):+.0f} ms, tight {float(tight[0]):+.0f} ms, difference {shift:+.0f} ms", shift >= 8))
+    else:
+        rows.append(("bass 25 ms late (separated stems)", f"no stem timing: late {late}, tight {tight}", False))
     pans = Q("pans")["pan"]
     rows.append(("pans flute -0.7 / violin +0.7", str(pans),
                  "Pipe" in pans and float(pans["Pipe"][0]) < -0.4 and "Strings" in pans and float(pans["Strings"][0]) > 0.4))

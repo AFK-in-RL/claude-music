@@ -28,6 +28,20 @@ def _load():
     return _model
 
 
+def embed(clips16k, batch=32):
+    """AST pooled embeddings (n x 768) and all AudioSet logits (n x 527) for 16 kHz mono clips; the feature
+    extractor pads or cuts each clip to 10.24 s. Returns (embeddings, logits, label names)."""
+    fe, m, names, keep = _load()
+    E, G = [], []
+    for i in range(0, len(clips16k), batch):
+        feats = fe(list(clips16k[i:i + batch]), sampling_rate=16000, return_tensors="pt")["input_values"].to(m.device)
+        with torch.no_grad():
+            pooled = m.audio_spectrogram_transformer(feats).pooler_output   # what the AudioSet classifier reads
+            G.append(m.classifier(pooled).float().cpu().numpy())
+            E.append(pooled.float().cpu().numpy())
+    return np.concatenate(E), np.concatenate(G), names
+
+
 def tags(wav, win_s=3.0, hop_s=1.0, batch=16):
     fe, m, names, keep = _load()
     x, sr = sf.read(wav, dtype="float32", always_2d=True)

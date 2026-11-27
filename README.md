@@ -6,10 +6,13 @@ Claude Code skill that teaches the agent to use them.
 A language model cannot hear. musicears translates audio into things it can read, and lets it check its own
 compositions by listening back:
 
-- **Listening**: one command runs four analysis models over a recording and writes a plain-text report: tempo per
-  section, meter, key and pitch-class profile, chords, notes per instrument class, instrument tags, repeated
-  sections (melody-line, pitch-content and chord-sequence detectors), and a bar-by-bar listing. Spectrogram
-  images with one labelled lane per semitone show any passage in detail.
+- **Listening**: one command runs the analysis models over a recording and writes a plain-text report: tempo per
+  section, meter, key and pitch-class profile, chords, notes per instrument class, instrument tags and scored
+  instrument presence, repeated sections (melody-line, pitch-content and chord-sequence detectors), performance
+  (tempo stretches, swing, dynamics, articulation, drum patterns) and production measurements (loudness, spectrum,
+  noise and hum, stereo, panning), source separation with per-stem tags and timing, the sung melody and the
+  lyrics with word times, and a bar-by-bar listing. Spectrogram images with one labelled lane per semitone show
+  any passage in detail.
 - **Composing**: scores are written in Python (note text with bar-line checks, tempo ramps, meter and key changes,
   intended harmony, dynamics curves, scoops and falls, patch changes, swing, seeded humanisation, reusable
   accompaniment/bass/drum patterns, Western and Japanese scales), statically checked (ranges, one-note
@@ -31,15 +34,28 @@ Blind tests on 9 synthetic multi-instrument songs (answers hidden until scoring)
 
 On a 1940 mono orchestral recording: meter and scale correct, tempo correct at the doubled metrical level, 60% of
 the reference melody's notes recovered (13% by chance), all six pairings of the four melody statements found by
-the repeat detector. Instrument naming is the weak spot (bass instruments almost never identified). Details and
-caveats: `skill/musicears/references/listening-guide.md`.
+the repeat detector.
+
+Components measured on public annotated data (scripts in `eval/`):
+
+| component | data | result |
+|---|---|---|
+| instrument presence, 20 classes | OpenMIC-2018 test split (5,085 real clips) | mean average precision 0.86 (AudioSet labels alone 0.825) |
+| the same | BabySlakh (synthetic renders) | 0.65; wind instruments weak on synthetic audio |
+| sung pitch contour | vocadito (40 solo singers) | raw pitch accuracy 0.98 |
+| sung notes (onset 50 ms, pitch 50 cents) | vocadito | F-measure 0.64 (two human annotators agree at 0.75) |
+| lyrics from the separated voice | JamendoLyrics (79 real songs, 4 languages) | word error rate 0.24 (German 0.13, English 0.31) |
+| swing, tempo changes, dynamics, articulation, panning | renders with known settings | 13 of 13 checks pass |
+
+Details and caveats: `skill/musicears/references/listening-guide.md`.
 
 ## Requirements
 
 - Windows 10/11 or Linux, Python 3.12.
 - For listening: an NVIDIA GPU is strongly recommended (a minute or so per 3 minutes of audio). The pinned build
   is PyTorch 2.8.0 with CUDA 12.8 (supports RTX 50-series). CPU works but is slow.
-- About 1 GB for the listening models; sound libraries are optional and large.
+- About 5.5 GB for the listening models (transcription, beats, tags, separation, pitch, lyrics); sound libraries
+  (about 7 GB) and evaluation data (about 15 GB) are optional.
 
 ## Setup
 
@@ -57,8 +73,24 @@ python -m venv .venv_models
 (On Linux use `bin/python` instead of `Scripts/python`.)
 
 Sound: put a General MIDI SoundFont at `ext/sounds/GeneralUser-GS.sf2`
-([GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS), free for any use). Better sound libraries:
-`setup_sounds.py` (in progress).
+([GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS), free for any use). Further sampled-instrument
+libraries (about 7 GB, each under its own licence listed in `setup/sounds_manifest.json`):
+
+```
+.venv_models/Scripts/python -u setup_sounds.py
+```
+
+Optional, for the instrument-presence probe (otherwise the AudioSet labels are mapped directly) and for the
+evaluation scripts: download the datasets in `setup/data_manifest.json` (about 15 GB) and train the probe locally.
+
+```
+.venv_models/Scripts/python -u setup_sounds.py --manifest setup/data_manifest.json --dest ext/data
+.venv_models/Scripts/python -u -m musicears.instrument_probe train
+```
+
+The probe's training audio (OpenMIC-2018, from the Free Music Archive) is mostly under non-commercial Creative
+Commons licences, so the weights are made on your machine and never shipped. `train --open-only` uses only the
+CC BY / CC0 / public-domain clips (weaker: mean average precision 0.823).
 
 Install the skill for Claude Code:
 
@@ -85,7 +117,7 @@ Install the skill for Claude Code:
 |---|---|
 | `musicears/` | listening (`listen`, `views`, `segment`, model wrappers) and `compose/` |
 | `skill/musicears/` | the Claude Code skill (instructions and reference guides) |
-| `eval/` | blind-test generators and scorers (quiz and exam songs, repeat-detection evaluation) |
+| `eval/` | blind-test generators and scorers; evaluations of repeats, performance and production measures, singing voice, lyrics and instrument presence on public datasets |
 | `examples/` | example pieces |
 | `tests/` | unit tests (CPU only) |
 | `setup/`, `setup_models.py` | pinned model manifest and downloader |
@@ -100,10 +132,20 @@ folders (`ext/`, `work/`, `*.out/`).
 | [Beat This!](https://github.com/CPJKU/beat_this) | beats and downbeats | MIT |
 | [lv-chordia](https://pypi.org/project/lv-chordia/) | chord recognition | MIT |
 | [YourMT3+](https://huggingface.co/mimbres/YourMT3) | multi-instrument transcription | Apache-2.0 on Hugging Face (the authors' GitHub text says GPL-3.0) |
-| [AST AudioSet](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593) | instrument tags | BSD-3-Clause |
+| [AST AudioSet](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593) | instrument tags, features for the instrument probe | BSD-3-Clause |
+| [Demucs](https://github.com/facebookresearch/demucs) htdemucs_ft, htdemucs_6s | source separation | code MIT; the Hugging Face weight mirrors carry no licence tag, and the models were trained on MUSDB18-HQ (research use) plus internal data: commercial users should check |
+| [torchcrepe](https://github.com/maxrmorrison/torchcrepe) | sung pitch contour | MIT |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) with Whisper large-v3 | lyrics | MIT |
 | [TinySoundFont](https://pypi.org/project/tinysoundfont/) | rendering | MIT |
 
-The YourMT3+ checkpoint is loaded with PyTorch's weights-only unpickler and an explicit allow-list of classes.
+The YourMT3+ checkpoint is loaded with PyTorch's weights-only unpickler and an explicit allow-list of classes;
+the Demucs weights are safetensors whose metadata may only name Demucs classes. A CLAP model
+(`laion/larger_clap_music`) is pinned in the manifest but not used: its published weight file holds untrained
+weights (every normalisation weight exactly 1.0, logit scale 0.03), which the loader detects and refuses.
+
+Evaluation datasets (`setup/data_manifest.json`, not redistributed): vocadito, BabySlakh, OpenMIC-2018 and
+MusicNet (CC BY 4.0; OpenMIC and MusicNet audio under per-recording licences) and JamendoLyrics (per-track,
+mostly non-commercial: evaluation only).
 
 ## Licence
 

@@ -114,14 +114,24 @@ def transcribe(model, wav):
 def main():
     if sys.argv[1] == "--inspect":
         inspect(); return
-    pairs = [(os.path.abspath(sys.argv[i]), os.path.abspath(sys.argv[i + 1])) for i in range(1, len(sys.argv), 2)]
+    if sys.argv[1] == "--list":     # many files: one "<audio>\t<output json>" per line (command lines are length-limited)
+        pairs = [tuple(os.path.abspath(p) for p in line.rstrip("\n").split("\t"))
+                 for line in open(sys.argv[2], encoding="utf-8") if line.strip()]
+    else:
+        pairs = [(os.path.abspath(sys.argv[i]), os.path.abspath(sys.argv[i + 1])) for i in range(1, len(sys.argv), 2)]
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     model = build_model(dev)
+    # long batches stop cleanly between files when this file appears (never kill a CUDA process)
+    stop = os.path.join(os.path.dirname(os.path.abspath(sys.argv[2] if sys.argv[1] == "--list" else pairs[0][1])),
+                        "ymt3_transcribe.STOP")
     for wav, out in pairs:
+        if os.path.exists(stop):
+            print(f"stop file {stop} found, stopping"); return
         notes, t_inf, dur = transcribe(model, wav)
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        with open(out, "w") as f:
+        with open(out + ".tmp", "w") as f:
             json.dump({"source": wav, "model": EXP, "notes": notes}, f)
+        os.replace(out + ".tmp", out)
         cls = {}
         for n in notes:
             cls[n["class"]] = cls.get(n["class"], 0) + 1

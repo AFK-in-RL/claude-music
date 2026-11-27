@@ -368,6 +368,8 @@ def report(wav, out_dir=None):
             continue
         m = P[sel].mean(axis=0); top6 = np.argsort(m)[::-1][:6]
         w(f"  bars {i + 1:2d}-{min(i + 4, nb):2d} ({a:5.1f}-{b:5.1f}s): " + ", ".join(f"{tlabels[k]} {m[k]:.2f}" for k in top6))
+    for line in instruments_section(y, sr, d):
+        w(line)
     # per-bar duration-weighted pitch-class histogram of non-drum notes, for repetition
     feat = np.zeros((nb, 12))
     for n in notes:
@@ -421,6 +423,9 @@ def report(wav, out_dir=None):
     _json = lambda o: float(o) if isinstance(o, (np.floating, np.integer)) else str(o)
     json.dump(perf, open(f"{d}/performance.json", "w"), default=_json)
     json.dump(prod, open(f"{d}/production.json", "w"), default=_json)
+    slines, voice = stems_section(wav, d, _json)
+    for l in slines:
+        w(l)
     # bar listing
     w("\nBARS  (notes as PITCH@beat/duration-in-beats; beats counted from 1 at each downbeat; [..] = simultaneous notes)")
     rms = lambda a, b: 20 * np.log10(np.sqrt(np.mean(y[int(a * sr):int(b * sr)] ** 2)) + 1e-9)
@@ -432,11 +437,14 @@ def report(wav, out_dir=None):
         chs = [c for c in chords if c["end_time"] > a + 0.05 and c["start_time"] < b - 0.05]
         chs_txt = " ".join(f"{c['chord']}@{beat_pos(max(c['start_time'], a), beats, a):g}" for c in chs) or "N"
         w(f"\nbar {j + 1:2d}  {a:6.2f}-{b:6.2f}s  {rms(a, b):5.1f} dB  chords: {chs_txt}")
-        inbar = [n for n in notes if a - 0.03 <= n["onset"] < b - 0.03]
+        words = [(t, x) for t, x in voice["words"] if a - 0.03 <= t < b - 0.03]
+        if words:
+            w("    Lyrics: " + " ".join(f"{x}@{beat_pos(t, beats, a):g}" for t, x in words))
+        inbar = [n for n in notes + voice["notes"] if a - 0.03 <= n["onset"] < b - 0.03]
         by = {}
         for n in inbar:
             by.setdefault(n["class"], []).append(n)
-        for c in sorted(by, key=lambda c: (c == "Drums", -np.mean([n["pitch"] for n in by[c]]))):
+        for c in sorted(by, key=lambda c: (c == "Drums", c != "Voice (stem)", -np.mean([n["pitch"] for n in by[c]]))):
             ns = sorted(by[c], key=lambda n: (n["onset"], n["pitch"]))
             if c == "Drums":
                 hits = {}
@@ -461,6 +469,186 @@ def report(wav, out_dir=None):
     txt = "\n".join(L)
     open(f"{d}/report.txt", "w", encoding="utf-8").write(txt)
     return f"{d}/report.txt", len(txt)
+
+
+def instrument_scores(y, sr, cache):
+    """musicears.instrument_probe on 10 s windows (hop 5 s), cached; scores are divided by each class's presence
+    threshold, so 1.0 is the boundary."""
+    from musicears import instrument_probe as ip
+    if not os.path.exists(cache):
+        c, classes, s, thr, how = ip.presence(y, sr)
+        np.savez(cache, centres=c, classes=np.array(classes), ratio=s / thr, how=np.array(how))
+    z = np.load(cache)
+    return z["centres"], list(z["classes"]), z["ratio"], str(z["how"])
+
+
+def _ratio_list(r, classes, lo=1.0, top=6):
+    o = [i for i in np.argsort(r)[::-1] if r[i] >= lo][:top]
+    return ", ".join(f"{classes[i]} {r[i]:.1f}x" for i in o)
+
+
+def instruments_section(y, sr, d):
+    c, classes, R, how = instrument_scores(y, sr, f"{d}/instruments.npz")
+    on = R >= 1.0
+    L = [f"\nINSTRUMENTS (20 classes in 10 s windows, hop 5 s; scorer: {how}. Numbers are score / presence "
+         "threshold: 1.0x is the boundary, set for best F1 on labelled real recordings. Measured mean average "
+         "precision 0.86 on real recordings, 0.65 on synthetic renders; per-class reliability in the listening guide)"]
+    share = on.mean(axis=0)
+    L.append("  share of windows above threshold: " + (", ".join(
+        f"{classes[i]} {share[i] * 100:.0f}%" for i in np.argsort(share)[::-1] if share[i] > 0) or "none"))
+    for k, t in enumerate(c):
+        a = t - 5.0
+        if abs(a / 10.0 - round(a / 10.0)) > 1e-6:     # print non-overlapping windows only (0-10, 10-20, ...)
+            continue
+        near = [i for i in np.argsort(R[k])[::-1] if 0.5 <= R[k, i] < 1.0][:3]
+        L.append(f"  {a:5.0f}-{a + 10:4.0f}s  {_ratio_list(R[k], classes) or '-'}"
+                 + (f"   (near: {', '.join(f'{classes[i]} {R[k, i]:.1f}x' for i in near)})" if near else ""))
+    return L
+
+
+STEM_ORDER = ["vocals", "drums", "bass", "guitar", "piano", "other"]
+
+
+def _stem_tags(path, cache, fn):
+    if not os.path.exists(cache):
+        c, labels, P = fn(path)
+        np.savez(cache, centres=c, labels=np.array(labels), probs=P)
+    z = np.load(cache)
+    return z["centres"], list(z["labels"]), z["probs"]
+
+
+def stems_section(wav, d, _json):
+    """Demucs 6-stem separation, then per stem: level, active share, AST and CLAP tags; singing voice (pitch,
+    vibrato, lyrics) when the vocal stem is active; onset timing of each stem against the drums."""
+    from musicears import separate as sep, vocals as voc, performance
+    from musicears.ast_tags import tags as ast
+    # vocals/drums/bass from the 4-stem fine-tuned model (better quality: the 6-stem model put a plucked upright
+    # bass into its guitar stem in testing); guitar/piano/other from the 6-stem model
+    p4, p6 = sep.separate(wav, d, "htdemucs_ft"), sep.separate(wav, d, "htdemucs_6s")
+    paths = {"vocals": p4["vocals"], "drums": p4["drums"], "bass": p4["bass"],
+             "guitar": p6["guitar"], "piano": p6["piano"], "other": p6["other"]}
+    S = {k: sf.read(p, dtype="float32")[0].mean(axis=1) for k, p in paths.items()}
+    n0 = min(len(v) for v in S.values())
+    S = {k: v[:n0] for k, v in S.items()}
+    sr = 44100
+    mix = sum(S.values())
+    n = sr; K = len(mix) // n
+    mdb = 10 * np.log10(np.mean(mix[:K * n].reshape(K, n) ** 2, axis=1) + 1e-12)
+    floor = np.percentile(mdb, 95) - 40
+    try:
+        from musicears import clap
+        clap._load("cuda"); has_clap, clap_why = True, ""
+    except Exception as e:
+        has_clap, clap_why = False, f"{type(e).__name__}: {e}"
+    L = ["\nSTEMS (Demucs separation: vocals/drums/bass from htdemucs_ft, guitar/piano/other from htdemucs_6s. "
+         "Per stem: level vs the sum of stems, share of 1 s frames where it is "
+         "active, then AST tags, 20-class instrument scores (INSTR: median score/threshold over the active "
+         "windows; validated on full mixes, not on stems)" + (" and CLAP zero-shot instrument ranking" if has_clap else "") +
+         " computed on the stem alone. Separation leaks: low-level material in a stem is often bleed)"]
+    if not has_clap:
+        L.append(f"  (CLAP instrument ranking unavailable: {clap_why[:160]})")
+    active, summary = {}, {}
+    for k in STEM_ORDER:
+        y = S[k]
+        e = 10 * np.log10(np.mean(y[:K * n].reshape(K, n) ** 2, axis=1) + 1e-12)
+        act = (e - mdb > -20) & (e > floor)
+        share, level = float(act.mean()), float(10 * np.log10(np.mean(y ** 2) / (np.mean(mix ** 2) + 1e-12) + 1e-12))
+        active[k] = share >= 0.15
+        summary[k] = {"share": share, "level_db": level}
+        if share < 0.05:
+            L.append(f"  {k:7s} silent or bleed only (level {level:+.0f} dB, active {share * 100:.0f}% of seconds)")
+            continue
+        c, labels, P = _stem_tags(paths[k], f"{d}/ast_{k}.npz", lambda p: ast(p, win_s=3.0, hop_s=1.5))
+        sel = np.isin(np.floor(c).astype(int), np.where(act)[0])
+        m = P[sel].mean(axis=0) if sel.any() else P.mean(axis=0)
+        top = ", ".join(f"{labels[i]} {m[i]:.2f}" for i in np.argsort(m)[::-1][:3])
+        per = []
+        for a in range(0, K, 30):
+            s2 = sel & (c >= a) & (c < a + 30)
+            if s2.sum() >= 5:
+                mm = P[s2].mean(axis=0); per.append(f"{a}s {labels[int(np.argmax(mm))]}")
+        line = f"  {k:7s} level {level:+.0f} dB, active {share * 100:.0f}% | AST {top} | per 30 s: {'; '.join(per)}"
+        summary[k]["ast_top"] = [labels[i] for i in np.argsort(m)[::-1][:3]]
+        # 20-class instrument scores on the stem alone (validated on full mixes only), median over active windows
+        ic, icl, IR, _ = instrument_scores(S[k], sr, f"{d}/instruments_{k}.npz")
+        isel = act[np.clip(np.floor(ic).astype(int), 0, K - 1)]
+        med = np.median(IR[isel] if isel.any() else IR, axis=0)
+        line += f" | INSTR {_ratio_list(med, icl, top=3) or '-'}"
+        summary[k]["instruments"] = {icl[i]: float(med[i]) for i in range(len(icl))}
+        if has_clap:
+            cc, cl, CP = _stem_tags(paths[k], f"{d}/clap_{k}.npz", lambda p: clap.rank(sf.read(p, dtype="float32")[0].mean(axis=1), sr))
+            sel_c = np.isin(np.floor(cc).astype(int), np.where(act)[0])
+            cm = CP[sel_c].mean(axis=0) if sel_c.any() else CP.mean(axis=0)
+            line += " | CLAP " + ", ".join(f"{cl[i]} {cm[i]:.2f}" for i in np.argsort(cm)[::-1][:3])
+            summary[k]["clap_top"] = [cl[i] for i in np.argsort(cm)[::-1][:3]]
+        L.append(line)
+    # singing voice
+    va = voc.activity(S["vocals"], mix, sr)
+    summary["voice_activity"] = va
+    voice = {"notes": [], "words": []}
+    if va["share"] >= 0.05:
+        vp = f"{d}/voice.json"
+        if not os.path.exists(vp) or json.load(open(vp)).get("version") != voc.VERSION:
+            t, f0, per = voc.pitch(S["vocals"], sr)
+            desc = voc.describe(t, f0)
+            # sung notes: onsets/offsets from YourMT3 on the vocal stem, pitch from the contour (vocals.notes_from)
+            yp = f"{d}/ymt3_vocals.json"
+            if not os.path.exists(yp):
+                r = subprocess.run([sys.executable, "-u", "-m", "musicears.ymt3_transcribe",
+                                    os.path.abspath(paths["vocals"]), os.path.abspath(yp)], capture_output=True, text=True)
+                if r.returncode != 0:
+                    raise RuntimeError("YourMT3+ on the vocal stem failed:\n" + r.stderr[-3000:])
+            segs = [(n["onset"], n["offset"], n["pitch"]) for n in json.load(open(yp))["notes"] if not n["is_drum"]]
+            vn = voc.notes_from(segs, t, f0, keep_unsupported=False)
+            clips = voc.voiced_clips(voc.phrases(t, f0), S["vocals"], mix, sr)
+            try:
+                if voc.LYRICS_MODE == "phrases":
+                    ly = voc.lyrics(S["vocals"], sr, clips=clips) if clips else \
+                        {"language": "?", "language_prob": 0.0, "segments": [], "mode": "phrases"}
+                else:
+                    ly = voc.lyrics(S["vocals"], sr)
+            except Exception as e:          # lyrics model not installed: report it, do not fail the whole report
+                ly = {"language": "?", "language_prob": 0.0, "segments": [], "error": f"{type(e).__name__}: {e}"}
+            json.dump({"version": voc.VERSION, "describe": desc, "notes": vn, "tuning_cents": voc.tuning_cents(vn),
+                       "clips": clips, "lyrics": ly}, open(vp, "w"), default=_json)
+        V = json.load(open(vp))
+        ds, ly, vn, tc = V["describe"], V["lyrics"], V["notes"], V["tuning_cents"]
+        segs = ", ".join(f"{a:.0f}-{b:.0f}s" for a, b in va["segments"][:8])
+        L.append(f"  VOICE    active {va['share'] * 100:.0f}% of seconds ({segs}); pitched frames {ds['voiced_share'] * 100:.0f}%"
+                 + (f"; range {ds['range'][0]}-{ds['range'][1]}, median {ds['median_note']}; vibrato on "
+                    f"{ds['vibrato_share'] * 100:.0f}% of held notes, {ds['vibrato_rate_hz']:.1f} Hz, +-{ds['vibrato_extent_cents']:.0f} cents"
+                    if "range" in ds else ""))
+        if vn:
+            L.append(f"  MELODY   {len(vn)} sung notes (YourMT3 note boundaries on the vocal stem, pitch from the "
+                     f"contour), listed per bar in BARS as 'Voice (stem)'; median tuning {tc:+.0f} cents from A440, "
+                     "notes named after removing it")
+        # name each sung note after removing the singer's overall tuning offset (old recordings, untuned singers)
+        voice["notes"] = [{"onset": a, "offset": a + du, "pitch": int(round(p - tc / 100)), "is_drum": False,
+                           "class": "Voice (stem)"} for a, du, p in vn]
+        if "error" in ly:
+            L.append(f"  LYRICS   not available ({ly['error'][:120]})")
+        else:
+            txt = ly["segments"]
+            voice["words"] = [(w[0], w[2].strip()) for s in txt for w in s["words"]]
+            L.append(f"  LYRICS   language {ly['language']} (p={ly['language_prob']:.2f}), decoded "
+                     f"{'per sung phrase' if ly.get('mode') == 'phrases' else 'over the whole stem'}; {len(txt)} segments, "
+                     "words also listed per bar in BARS (speech recognition on the separated voice: about 1 word in 4 "
+                     "is wrong on real songs; repeated lines can be missing; see the listening guide)")
+            for s in txt:
+                L.append(f"    {s['start']:6.1f}-{s['end']:6.1f}s  {s['text']}"
+                         + ("   [very repetitive text: possibly a decoding loop]" if voc.repetitive(s) else ""))
+    else:
+        L.append(f"  VOICE    no sustained voice (vocal stem active {va['share'] * 100:.0f}% of seconds, "
+                 f"median {va['vocal_minus_mix_db']:.0f} dB under the mix)")
+    # timing needs >= 20 onsets matched to drum onsets, which already rejects bleed; a quiet but real part (a bass
+    # played behind the kick was active in only 8% of seconds in testing) must not be dropped by the 15% gate
+    tm = performance.stem_timing(S, sr, {k: summary[k]["share"] >= 0.05 for k in STEM_ORDER})
+    summary["stem_timing"] = tm
+    if tm:
+        L.append("  TIMING   onset offset vs drums from the stems (ms, + = later), spread: "
+                 + ", ".join(f"{k} {v[0]:+.0f} ({v[1]:.0f}, {v[2]} onsets)" for k, v in tm.items()))
+    json.dump(summary, open(f"{d}/stems.json", "w"), default=_json)
+    return L, voice
 
 
 def compress(xs):
