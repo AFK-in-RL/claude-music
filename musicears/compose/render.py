@@ -1,0 +1,113 @@
+"""Render each part of a Score to its own stereo stem with a SoundFont (TinySoundFont).
+
+Order of operations per note: swing (beat domain) -> humanize (seeded per part) -> tempo map (seconds).
+Controller curves (CC11 expression), patch changes and pitch-bend scoops/falls are rendered sample-accurately
+between events; at equal times the order is patch, controller, bend, note-off, note-on (so repeated notes re-strike).
+"""
+import zlib
+import numpy as np
+import tinysoundfont
+from ..paths import soundfont
+
+SR = 44100
+TAIL_S = 3.0
+
+
+def swing_beat(b, ratio):
+    """Move eighth-note offbeats: within each beat, 0..0.5 maps to 0..ratio and 0.5..1 to ratio..1."""
+    if ratio is None or abs(ratio - 0.5) < 1e-9:
+        return b
+    k = np.floor(b + 1e-9); f = b - k
+    return k + (f * ratio / 0.5 if f < 0.5 else ratio + (f - 0.5) * (1 - ratio) / 0.5)
+
+
+def _rng(score, part):
+    return np.random.default_rng((score.seed * 1000003 + zlib.crc32(part.name.encode())) & 0xFFFFFFFF)
+
+
+def events(score, part):
+    """Absolute-time event list for one part: (sample, order, kind, a, b)."""
+    ratio = part.swing if part.swing is not None else score.swing
+    rng = _rng(score, part)
+    ev = []
+    bend_range = 2
+    bends = [n for n in part.notes if n.scoop or n.fall]
+    if bends:
+        if not part.instrument.mono:
+            raise ValueError(f"{part.name}: scoops/falls need a monophonic instrument (pitch bend affects every note)")
+        bend_range = int(min(12, max(2, np.ceil(max(max(abs(n.scoop), abs(n.fall)) for n in bends)))))
+        ev.append((0, 1, "bendrange", bend_range, 0))
+    for n in part.notes:
+        on_b = swing_beat(n.beat, ratio)
+        off_b = swing_beat(n.beat + n.dur * n.sound, ratio)
+        jitter = float(np.clip(rng.normal(0, part.humanize_ms / 1000), -2.5 * part.humanize_ms / 1000, 2.5 * part.humanize_ms / 1000))
+        t_on = max(0.0, score.sec(on_b) + jitter)
+        t_off = max(t_on + 0.01, score.sec(off_b) + jitter)
+        vel = int(np.clip(round(n.vel + rng.normal(0, part.humanize_vel)), 1, 127))
+        s_on, s_off = int(t_on * SR), int(t_off * SR)
+        if n.scoop:
+            glide = min(0.3 * (t_off - t_on), 0.25)
+            steps = max(2, int(glide / 0.01))
+            for i in range(steps + 1):
+                ev.append((s_on + int(i / steps * glide * SR), 2, "bend", n.scoop * (1 - i / steps), 0))
+        ev.append((s_on, 4, "on", n.pitch, vel))
+        if n.fall:
+            glide = min(0.3 * (t_off - t_on), 0.3)
+            steps = max(2, int(glide / 0.01))
+            t0 = t_off - glide
+            for i in range(steps + 1):
+                ev.append((int((t0 + i / steps * glide) * SR), 2, "bend", n.fall * i / steps, 0))
+        ev.append((s_off, 3, "off", n.pitch, 0))
+        if n.fall:
+            ev.append((s_off + 1, 2, "bend", 0.0, 0))
+    for b, ctl, val in part.cc:
+        ev.append((int(score.sec(swing_beat(b, ratio)) * SR), 1, "cc", ctl, int(np.clip(val, 0, 127))))
+    for b, inst in part.programs:
+        ev.append((max(0, int(score.sec(b) * SR) - 64), 0, "program", inst, 0))
+    ev.sort(key=lambda e: (e[0], e[1]))
+    return ev, bend_range
+
+
+def render_part(score, part, total, sf_bytes):
+    syn = tinysoundfont.Synth(samplerate=SR)
+    sfid = syn.sfload(sf_bytes, max_voices=128)
+    inst = part.instrument
+    syn.program_select(0, sfid, inst.bank, inst.program, inst.drums)
+    syn.control_change(0, 7, 100)
+    syn.control_change(0, 11, 127)
+    ev, rng_semi = events(score, part)
+    out = np.zeros((total, 2), np.float32)
+    pos = 0
+    for smp, _, kind, a, b in ev:
+        smp = min(max(smp, 0), total)
+        if smp > pos:
+            out[pos:smp] = np.frombuffer(syn.generate_simple(smp - pos), dtype=np.float32).reshape(-1, 2)
+            pos = smp
+        if kind == "on":
+            syn.noteon(0, a, b)
+        elif kind == "off":
+            syn.noteoff(0, a)
+        elif kind == "cc":
+            syn.control_change(0, a, b)
+        elif kind == "bend":
+            syn.pitchbend(0, int(np.clip(8192 + a / rng_semi * 8192, 0, 16383)))
+        elif kind == "bendrange":
+            syn.pitchbend_range(0, float(a))
+        elif kind == "program":
+            syn.program_select(0, sfid, a.bank, a.program, a.drums)
+    if pos < total:
+        out[pos:] = np.frombuffer(syn.generate_simple(total - pos), dtype=np.float32).reshape(-1, 2)
+    return out
+
+
+def render(score, sound="GeneralUser-GS.sf2"):
+    """Render every part; returns ({part name: stereo float32 array}, sample rate)."""
+    sf_bytes = open(soundfont(sound), "rb").read()
+    total = int((score.sec(score.end) + TAIL_S) * SR)
+    stems = {name: render_part(score, p, total, sf_bytes) for name, p in score.parts.items() if p.notes}
+    for name, y in stems.items():
+        if not np.isfinite(y).all():
+            raise RuntimeError(f"{name}: non-finite samples")
+        if np.abs(y).max() < 1e-5:
+            raise RuntimeError(f"{name}: rendered silence (wrong program/bank for this sound library?)")
+    return stems, SR

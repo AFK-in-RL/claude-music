@@ -11,5 +11,5 @@ requires-python = ">=3.11"
 # requirements-core.txt (generation, images, scoring, rendering) and requirements-models.txt (listening models).
 dependencies = []
 
-[tool.setuptools]
-packages = ["musicears"]
+[tool.setuptools.packages.find]
+include = ["musicears*"]

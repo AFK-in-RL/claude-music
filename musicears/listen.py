@@ -324,9 +324,9 @@ def bar_chord(chords, a, b):
     return f"{root}:{'min' if q.startswith('min') else ('dim' if q.startswith('dim') else 'maj')}"
 
 
-def report(wav):
+def report(wav, out_dir=None):
     name = os.path.splitext(os.path.basename(wav))[0]
-    d = os.path.join(WORK, name); os.makedirs(d, exist_ok=True)
+    d = out_dir or os.path.join(WORK, name); os.makedirs(d, exist_ok=True)
     x, sr = sf.read(wav, dtype="float32", always_2d=True); y = x.mean(axis=1); dur = len(y) / sr
     bt = stage_beats(wav, d); beats, downs = np.array(bt["beats"]), np.array(bt["downbeats"])
     chords = stage_chords(wav, d)
@@ -464,6 +464,11 @@ def compress(xs):
 
 
 if __name__ == "__main__":
-    for wav in [os.path.abspath(a) for a in sys.argv[1:]]:
-        path, n = report(wav)
+    args = sys.argv[1:]
+    out_dir = None
+    if "--out" in args:  # only with a single input file
+        i = args.index("--out"); out_dir = os.path.abspath(args[i + 1]); del args[i:i + 2]
+        assert len(args) == 1, "--out takes exactly one input file"
+    for wav in [os.path.abspath(a) for a in args]:
+        path, n = report(wav, out_dir)
         print(f"wrote {path} ({n} chars)")

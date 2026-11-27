@@ -8,6 +8,14 @@ SOUNDS = os.path.join(EXT, "sounds")   # sound libraries (SF2 etc.)
 WORK = os.path.join(ROOT, "work")      # per-file analysis outputs (reports, cached model results, images)
 
 
+def models_python():
+    """Interpreter of the listening-model environment (.venv_models), used to run musicears.listen."""
+    for p in (os.path.join(ROOT, ".venv_models", "Scripts", "python.exe"), os.path.join(ROOT, ".venv_models", "bin", "python")):
+        if os.path.exists(p):
+            return p
+    raise FileNotFoundError("no .venv_models environment: see README (requirements-models.txt, setup_models.py)")
+
+
 def soundfont(name="GeneralUser-GS.sf2"):
     p = os.path.join(SOUNDS, name)
     if not os.path.exists(p):
