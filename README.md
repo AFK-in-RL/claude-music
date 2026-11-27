@@ -107,4 +107,14 @@ The YourMT3+ checkpoint is loaded with PyTorch's weights-only unpickler and an e
 
 ## Licence
 
-To be decided before publication.
+musicears is dual-licensed:
+
+- **GNU Affero General Public License v3.0 only** (`AGPL-3.0-only`, see [LICENSE](LICENSE)). You may use, study,
+  modify and share it under the AGPL. If you distribute it, or let people use a modified version over a network,
+  you must make the complete corresponding source available to them under the same licence.
+- **Commercial licence**: to use musicears in a proprietary product or service without the AGPL's obligations,
+  obtain a commercial licence from the copyright holder (contact: see the repository owner's profile).
+
+Contributions are accepted under the terms in [CONTRIBUTING.md](CONTRIBUTING.md), which keep dual licensing
+possible. Third-party models and sound libraries are not part of musicears and keep their own licences (tables
+above and in `setup/`).

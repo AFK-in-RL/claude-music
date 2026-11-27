@@ -7,6 +7,7 @@ name = "musicears"
 version = "0.1.0"
 description = "Let a language model listen to music through text reports and images, and check the music it writes."
 requires-python = ">=3.11"
+license = { text = "AGPL-3.0-only (commercial licence available, see README)" }
 # Two environments with different pins (the transcription model needs old numpy/transformers):
 # requirements-core.txt (generation, images, scoring, rendering) and requirements-models.txt (listening models).
 dependencies = []
