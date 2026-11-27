@@ -1,0 +1,23 @@
+# Python environments
+.venv/
+.venv_models/
+__pycache__/
+*.egg-info/
+
+# Downloaded third-party code, model weights and sound libraries (fetched by setup_models.py / setup_sounds.py)
+ext/
+
+# Generated data and outputs
+work/
+songs/
+quiz/
+answers/
+local/
+*.wav
+*.mp3
+*.flac
+*.mid
+*.sf2
+*.sf3
+*.ckpt
+*.pt
