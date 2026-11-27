@@ -5,7 +5,8 @@ on synthetic multi-instrument songs (known answers) and from a 1940 orchestral r
 reference score. Read this once per session before analysing music.
 
 Contents: 1 Tempo and meter · 2 Key and scale · 3 Chords · 4 Notes and instrument classes · 5 Instrument tags ·
-6 Repetition and form · 7 Reading images · 8 Answering the user · 9 Measured accuracy
+6 Repetition and form · 7 Reading images · 8 Answering the user · 9 Measured accuracy · 10 Performance ·
+11 Production
 
 ## 1 Tempo and meter (Beat This!)
 
@@ -125,3 +126,34 @@ Blind tests, 9 synthetic songs, 3 per condition (text report / images only / bot
 Caveats: 3 songs per condition, conditions taken in a fixed order (learning effect), and the image condition
 used the known song structure to get the tempo. Real recording (1940, mono, orchestral): meter and scale right,
 tempo right at the doubled level, 60% of reference melody notes found (chance 13%), all repeated statements found.
+
+## 10 Performance (PERFORMANCE section)
+
+Validated on renders with known settings (`eval/eval_expressive.py`, all 12 checks pass):
+
+| line | what it measures | validation |
+|---|---|---|
+| tempo | per-beat tempo; ritardando/accelerando stretches; beat-to-beat jitter (under ~2% machine-steady, over ~4% free) | a 110->140 accelerando and 140->80 ritardando were both found at the right times |
+| swing | where offbeat onsets fall, measured from the on-beat onsets (cancels the tracker's beat offset) | set 0.50 / 0.60 / 0.67, measured 0.50 / 0.59 / 0.66 |
+| dynamics | per-beat level: crescendo/diminuendo stretches, average level by beat in the bar (accent pattern) | a pp->ff->pp arc was found as crescendo 0.5-14.5 s and diminuendo 16-31 s |
+| velocity | spread of note onset strength per class (how much the playing varies) | not validated against set velocities; compare classes, not absolute numbers |
+| articulation | sounding length / time to next note, top line per class | staccato 0.52 (threshold 0.55: little margin, release tails lengthen notes), legato 1.00 |
+| drums | most common 16-step pattern per drum, share of offbeat-16th hits | the transcription relabels drums: a jazz ride came out as low tom and cabasa, so read patterns by position, not by name |
+
+Not measured on purpose: playing ahead of or behind the beat. The transcription pulls onsets onto the grid (a bass
+rendered 25 ms late and a hi-hat 20 ms late were both transcribed on the beat), so it needs separated stems.
+Vibrato needs a pitch tracker (not installed yet); read it from images (wavy lines).
+
+## 11 Production (PRODUCTION section)
+
+| line | what it measures | validation / caveat |
+|---|---|---|
+| loudness | integrated LUFS, loudness range, true peak, peak-to-loudness ratio (under 8 dB = heavily limited) | standard BS.1770 / EBU-style measures |
+| spectrum | energy share in 7 bands, centroid (brightness), tilt, effective bandwidth | a 4 kHz low-pass measured 4.0 kHz; the 1940 recording reads about 6.3 kHz |
+| condition | quietest/loudest frame gap (an upper bound on the noise floor), mains hum, clicks | hum-free renders stay under 3 dB; a hum 30 dB below the music read 7 dB; flagged above 5 dB |
+| stereo | L/R correlation per band, side/mid, balance, mono fold-down; mono sources are recognised | |
+| pan | median pan per transcribed class from the energy at each note's fundamental | set -0.7 / 0 / +0.7, measured -0.66 / -0.02 / +0.66 |
+
+Not measured on purpose: reverberation time. Decay-based estimates measured the instruments' own release instead
+of the room (a dry mix read longer than a reverberant one). Judge space from images (tails after notes) and say
+it is a judgement.

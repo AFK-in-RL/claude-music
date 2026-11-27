@@ -408,6 +408,19 @@ def report(wav, out_dir=None):
         w(f"    bars {a + 1}-{b + 1} = bars {a + 1 + lag}-{b + 1 + lag}")
     if not crep:
         w("    none found")
+    # performance and production measurements (signal processing on top of the model outputs)
+    from musicears import performance, production
+    perf, plines = performance.analyse(y, sr, beats, downs, notes)
+    w("\nPERFORMANCE (from beats, transcribed notes and the audio; see listening-guide section on performance)")
+    for l in plines:
+        w(l)
+    prod, qlines = production.analyse(x, sr, notes)
+    w("\nPRODUCTION (stereo file measurements)")
+    for l in qlines:
+        w(l)
+    _json = lambda o: float(o) if isinstance(o, (np.floating, np.integer)) else str(o)
+    json.dump(perf, open(f"{d}/performance.json", "w"), default=_json)
+    json.dump(prod, open(f"{d}/production.json", "w"), default=_json)
     # bar listing
     w("\nBARS  (notes as PITCH@beat/duration-in-beats; beats counted from 1 at each downbeat; [..] = simultaneous notes)")
     rms = lambda a, b: 20 * np.log10(np.sqrt(np.mean(y[int(a * sr):int(b * sr)] ** 2)) + 1e-9)

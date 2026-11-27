@@ -25,7 +25,7 @@ def digest(path, algo):
     return h.hexdigest()
 
 
-def fetch(url, dest, size=None, tries=5):
+def fetch(url, dest, size=None, tries=5, timeout=TIMEOUT_S):
     part = dest + ".part"
     for attempt in range(1, tries + 1):
         have = os.path.getsize(part) if os.path.exists(part) else 0
@@ -33,7 +33,7 @@ def fetch(url, dest, size=None, tries=5):
         if have:
             headers["Range"] = f"bytes={have}-"
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=TIMEOUT_S) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
                 if have and r.status != 206:      # server ignored the range: start over
                     have = 0
                 with open(part, "ab" if have else "wb") as f:
@@ -95,6 +95,7 @@ def main():
              and (it.get("platform") != "windows" or os.name == "nt")]
     total = sum(it.get("size", 0) for it in items)
     print(f"{len(items)} files, {total / 1e9:.2f} GB with known sizes (plus any without a published size)")
+    failed = []
     for it in items:
         name = it.get("name") or it["url"].rsplit("/", 1)[-1]
         path = os.path.join(DL, name)
@@ -102,21 +103,30 @@ def main():
         mark = os.path.join(dest, f".complete_{name}")
         if os.path.exists(mark):
             print(f"  {it['id']}: {name} already unpacked"); continue
-        if not os.path.exists(path):
-            print(f"  {it['id']}: downloading {name} ({it.get('size', 0) / 1e6:.0f} MB)", flush=True)
-            fetch(it["url"], path, it.get("size"))
-        for algo in ("sha256", "md5"):
-            if algo in it and digest(path, algo) != it[algo]:
-                raise SystemExit(f"{name}: {algo} mismatch: delete {path} and retry")
-        if record and "sha256" not in it:
-            it["sha256"] = digest(path, "sha256"); it["sha256_source"] = "tofu"
-        print(f"  {it['id']}: unpacking {name}", flush=True)
-        extract(path, it["format"], dest)
-        open(mark, "w").write(digest(path, "sha256") + "\n")
+        try:
+            if not os.path.exists(path):
+                print(f"  {it['id']}: downloading {name} ({it.get('size', 0) / 1e6:.0f} MB)", flush=True)
+                fetch(it["url"], path, it.get("size"), timeout=it.get("timeout", TIMEOUT_S))
+            for algo in ("sha256", "md5"):
+                if algo in it and digest(path, algo) != it[algo]:
+                    raise SystemExit(f"{name}: {algo} mismatch: delete {path} and retry")
+            if record and "sha256" not in it:
+                it["sha256"] = digest(path, "sha256"); it["sha256_source"] = "tofu"
+            print(f"  {it['id']}: unpacking {name}", flush=True)
+            extract(path, it["format"], dest)
+            open(mark, "w").write(digest(path, "sha256") + "\n")
+        except SystemExit as e:           # one failed library must not stop the others
+            print(f"  {it['id']}: FAILED: {e}", flush=True)
+            failed.append((it["id"], name, str(e)))
     if record:
         json.dump(man, open(MAN, "w", encoding="utf-8"), indent=1)
     for m in man.get("manual", []):
         print(f"manual download (optional): {m['id']}: {m['page']} ({m['why']})")
+    if failed:
+        print("FAILED (re-run later to resume):")
+        for f in failed:
+            print("  ", *f)
+        sys.exit(1)
     print("done")
 
 
