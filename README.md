@@ -41,6 +41,7 @@ Components measured on public annotated data (scripts in `eval/`):
 | component | data | result |
 |---|---|---|
 | instrument presence, 20 classes | OpenMIC-2018 test split (5,085 real clips) | mean average precision 0.86 (AudioSet labels alone 0.825) |
+| the same | MusicNet (330 classical recordings) | piano, violin, cello 0.98-0.99, clarinet 0.87, flute 0.58; double bass not detected |
 | the same | BabySlakh (synthetic renders) | 0.65; wind instruments weak on synthetic audio |
 | sung pitch contour | vocadito (40 solo singers) | raw pitch accuracy 0.98 |
 | sung notes (onset 50 ms, pitch 50 cents) | vocadito | F-measure 0.64 (two human annotators agree at 0.75) |

@@ -46,7 +46,7 @@ Read `references/listening-guide.md` before your first analysis in a session. It
 |---|---|---|
 | tempo, meter, key, chords (major/minor level), form | high (about 100% on clean music) | tempo may be at half or double the felt beat; static harmony makes chord repeats meaningless |
 | melody notes | moderate (60% of notes on an old recording; some instruments' lines are dropped) | confirm important passages in an image |
-| instruments present (INSTRUMENTS) | high on real recordings for guitar, piano, voice, violin, drums, synthesizer, sax; lower for clarinet, organ, flute, mandolin | on synthetic renders (including your compositions) winds are near chance; mean average precision 0.86 real, 0.65 synthetic |
+| instruments present (INSTRUMENTS) | high on real recordings for guitar, piano, voice, violin, cello, drums, synthesizer, sax; lower for clarinet, organ, flute, mandolin | 2x the threshold or more = present, 1-2x = possible; double bass is never detected; on synthetic renders (including your compositions) winds are near chance |
 | instrument names from the transcription classes | low (about 60% for melody, near 0 for bass) | use INSTRUMENTS and the stems instead |
 | voice present (VOICE) | good | from the separated vocal stem; the transcription's "Singing Voice" class alone also catches trombone and cello |
 | sung melody | moderate (note F 0.64 on solo singers; humans agree at 0.75) | lower on separated vocals; durations loose |

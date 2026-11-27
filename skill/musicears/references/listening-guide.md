@@ -80,6 +80,14 @@ section header says which). Average precision per class (1.0 = perfect ranking; 
 | mean | 0.86 (mapping alone 0.825, probe alone 0.867) | 0.65 (mapping alone 0.656, probe alone 0.641) |
 
 - On real recordings trust the strong classes; for clarinet, organ, mandolin, flute and accordion say "possibly".
+- Classical recordings (MusicNet: 330 recordings, 24,000 windows, never seen by AST or the probe): piano 0.99,
+  violin 0.985, cello 0.98, clarinet 0.87, flute 0.58, and double bass 0.03 = chance: the "bass" class learned
+  bass guitar and does not detect a double bass at all. The thresholds were set on mostly popular music, so in
+  classical ensembles 1-2x is weak evidence: without the instrument, piano reached 1x in 39% of windows but 2x
+  in 4%; violin 20% / 11%; cello 22% / 8%; clarinet and flute 4-6% / 0%. Popular-music classes rarely fire on
+  classical music (voice, drums, guitar at most 0.1% of windows; saxophone 6%, organ and accordion 4%).
+- Rule of thumb: 2x or more = present; 1-2x = possible (check the AUDIO TAGS, stems and images); a single window
+  at 1-2x means little.
 - On synthetic audio (General MIDI or sampled-instrument renders, including your own compositions) the wind
   classes are weak: saxophone and flute are barely better than chance. Use images (section 7) for winds.
 - "bass" was the biggest gain from the probe on real recordings (AP 0.46 with the AudioSet labels, 0.76 now).
