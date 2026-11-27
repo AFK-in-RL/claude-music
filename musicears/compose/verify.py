@@ -14,9 +14,60 @@ import json, os, re, runpy, subprocess, sys
 import numpy as np
 from ..paths import models_python
 from . import theory as th
-from .render import events, SR
 
 PASS = {"beats": 0.90, "downbeats": 0.80, "harmony": 0.70, "pitch": 0.80, "melody": 0.60}
+
+# registry instrument -> the INSTRUMENTS class (musicears.instrument_probe) a listener should report for it
+HEARD_AS = {**{k: "piano" for k in ("piano", "bright piano", "electric piano", "rhodes", "wurlitzer")},
+            **{k: "organ" for k in ("organ", "rock organ", "church organ")}, "accordion": "accordion",
+            **{k: "mallet_percussion" for k in ("glockenspiel", "vibraphone", "marimba", "xylophone")},
+            **{k: "guitar" for k in ("nylon guitar", "steel guitar", "jazz guitar", "clean guitar", "muted guitar",
+                                     "overdrive guitar", "distortion guitar")},
+            **{k: "bass" for k in ("upright bass", "electric bass", "picked bass", "fretless bass", "slap bass",
+                                   "contrabass", "basses")},
+            **{k: "violin" for k in ("violin", "violins", "violins 2")}, **{k: "cello" for k in ("cello", "cellos")},
+            **{k: "trumpet" for k in ("trumpet", "muted trumpet")}, "trombone": "trombone",
+            **{k: "saxophone" for k in ("soprano sax", "alto sax", "tenor sax", "baritone sax")},
+            "clarinet": "clarinet", "flute": "flute", "piccolo": "flute", "banjo": "banjo",
+            **{k: "synthesizer" for k in ("square lead", "saw lead", "warm pad", "poly pad", "halo pad", "sweep pad",
+                                          "synth strings", "synth brass", "synth bass", "synth bass 2")},
+            **{k: "voice" for k in ("choir", "voice oohs")},
+            **{k: "drums" for k in ("drums", "room kit", "power kit", "electronic kit", "808 kit", "jazz kit", "brush kit")}}
+
+
+def instruments_heard(sc, out, ldir):
+    """Per part with a HEARD_AS class: over the 10 s windows where the part plays (its stem, saved before the mix
+    gain, within 20 dB of the stem's own average level), the share of windows whose INSTRUMENTS score reaches
+    the presence threshold, and the median score / threshold. Returns ({part: (class, share, median, windows)},
+    lines)."""
+    import soundfile as sf
+    p = os.path.join(ldir, "instruments.npz")
+    if not os.path.exists(p):
+        return {}, ["  instruments: no INSTRUMENTS scores (listen report without the instrument section)"]
+    z = np.load(p); c, classes, R = z["centres"], list(z["classes"]), z["ratio"]
+    sr = sf.info(os.path.join(out, "mix.wav")).samplerate
+    db = lambda x: 10 * np.log10(np.mean(np.asarray(x, np.float64) ** 2) + 1e-12)
+    res, lines = {}, []
+    for name, part in sc.parts.items():
+        cls = HEARD_AS.get(part.instrument.name)
+        stem = os.path.join(out, "stems", f"{name}.wav")
+        if cls is None or not os.path.exists(stem):
+            continue
+        y, _ = sf.read(stem, dtype="float32", always_2d=True); y = y.mean(axis=1)
+        sel = []
+        for k, t in enumerate(c):
+            a, b = int((t - 5) * sr), int((t + 5) * sr)
+            sel.append(db(y[a:b]) > db(y) - 20 and db(y[a:b]) > -70)
+        sel = np.array(sel)
+        if not sel.any():
+            continue
+        r = R[sel, classes.index(cls)]
+        res[name] = (cls, float(np.mean(r >= 1.0)), float(np.median(r)), int(sel.sum()))
+    if res:
+        lines.append("  instruments heard (INSTRUMENTS score / threshold over the windows each part plays; >= 2x "
+                     "clear, 1-2x possible; winds are weak on synthetic sounds): "
+                     + "; ".join(f"{k}={cls} {sh:.0%} of {n} windows, median {med:.1f}x" for k, (cls, sh, med, n) in res.items()))
+    return res, lines
 
 
 def fmeasure(est, ref, tol):
@@ -97,6 +148,7 @@ def verify(piece_path, out=None):
     res["pitch"] = float(np.corrcoef(want_pc, got_pc)[0, 1])
     lines.append(f"  pitch      profile correlation {res['pitch']:.2f}")
     # melody audibility per section
+    from .render import events, SR       # imported here so HEARD_AS can be used without the rendering stack
     on = np.array([n["onset"] for n in notes if not n["is_drum"]]); pit = np.array([n["pitch"] for n in notes if not n["is_drum"]])
     mel = []
     for p in sc.parts.values():
@@ -128,10 +180,14 @@ def verify(piece_path, out=None):
     m = z["probs"].mean(axis=0); top = np.argsort(m)[::-1][:6]
     lines.append("  instruments intended: " + ", ".join(f"{p.name}={p.instrument.name}" for p in sc.parts.values()))
     lines.append("              heard (AST, whole piece): " + ", ".join(f"{z['labels'][i]} {m[i]:.2f}" for i in top))
+    heard, hl = instruments_heard(sc, out, ldir)
+    lines += hl
+    res_inst = heard
     verdict = [f"{k} {'ok' if v >= PASS[k] else 'LOW'}" for k, v in res.items()]
     lines.append("  verdict: " + ", ".join(verdict))
     txt = "\n".join(lines)
     open(os.path.join(out, "verify.txt"), "w", encoding="utf-8").write(txt + "\n")
+    json.dump({"checks": res, "instruments": res_inst}, open(os.path.join(out, "verify.json"), "w"))
     print(txt)
     return res
 

@@ -109,15 +109,23 @@ def _to16k(x, sr):
     return torchaudio.functional.resample(torch.from_numpy(np.ascontiguousarray(x, dtype=np.float32)), sr, 16000).numpy()
 
 
-def presence(y, sr, win_s=10.0, hop_s=5.0, prefer="all"):
-    """-> (window centres s, CLASSES, scores [windows x 20], thresholds [20], description)"""
+def presence(y, sr, win_s=10.0, hop_s=5.0, prefer="all", extra=("Zither",)):
+    """-> (window centres s, CLASSES, scores [windows x 20], thresholds [20], description,
+    {AudioSet label: sigmoid probability per window} for the extra labels)."""
     from musicears.ast_tags import embed
     y16 = _to16k(y, sr)
     w, h = int(win_s * 16000), int(hop_s * 16000)
     starts = list(range(0, max(len(y16) - w, 0) + 1, h))
     e, g, names = embed([y16[s:s + w] for s in starts])
     p, thr, how = score(e, g, names, prefer)
-    return np.array([(s + w / 2) / 16000 for s in starts]), CLASSES, p, thr, how
+    ex = {l: 1 / (1 + np.exp(-g[:, names.index(l)])) for l in extra}
+    return np.array([(s + w / 2) / 16000 for s in starts]), CLASSES, p, thr, how, ex
+
+
+# koto is a long zither and AudioSet has a Zither label (eval/eval_koto_zither.py): Zither >= 0.08 held for 8 of 12
+# koto clips (9 from real recordings), 0 of 39 other clips (shamisen, guitar, harp, sitar, ...) and 2.7% of OpenMIC
+# test clips (Western music); single windows are weak evidence, the share of windows matters
+ZITHER_KOTO = 0.08
 
 
 # ---- OpenMIC data, shared by training and eval/eval_instruments_openmic.py ----

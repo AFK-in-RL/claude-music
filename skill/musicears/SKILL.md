@@ -93,6 +93,6 @@ Keep everything the user may want later (the .py score, outputs) in their projec
 
 ## Limits to state plainly
 
-- The default sound library (GeneralUser GS) is demo quality; better libraries may be installed in `{{ROOT}}/ext/sounds` (see README). The render is only as realistic as the samples.
+- Builds use sampled instruments where installed (`--sound best`, the default: orchestra, piano, baritone sax, jazz bass/guitar/drums, shamisen, taiko; see compose-api.md "Sound sets"); the rest is the General MIDI SoundFont (GeneralUser GS, demo quality). `mix.txt` says which part used which. The render is only as realistic as the samples.
 - Analysis models were trained on Western recordings; Japanese instruments, old recordings and dense mixes are less reliable. Neither the 20 instrument classes nor the AudioSet labels name Japanese instruments (AudioSet's nearest are Zither, Sitar and Gong): identify shamisen, koto, shakuhachi or taiko from images and context, and say it is a judgement.
 - Verification checks that what you wrote is audible and coherent; it cannot judge whether it is beautiful. Say so instead of claiming it sounds good.

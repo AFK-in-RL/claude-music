@@ -108,9 +108,12 @@ names, including shamisen, koto, shakuhachi, shinobue and taiko, which AudioSet 
   "shakuhachi" came first in 0.2%. On separated stems it is worse: the drum stem of a pop song ranked
   "shakuhachi" first (breathy cymbal noise).
 - So: "taiko" in CLAP's top 3 is good evidence; "shamisen" first is a useful hint (check for plucked attacks
-  with a snapped, buzzy onset in images); a bamboo flute means little; the absence of "koto" means nothing.
-  Judge koto from images (plucked, bright attacks, in/hirajoshi pentatonic lines) and context, and say it is a
-  judgement.
+  with a snapped, buzzy onset in images); a bamboo flute means little; CLAP's silence about koto means nothing.
+- Koto: use the INSTRUMENTS section's "zither" line instead (koto is a long zither, and AudioSet's Zither label
+  responds to it). Zither >= 0.08 held for 8 of 12 koto clips (6 of 9 from real recordings, 2 of 3 General MIDI
+  ones), for none of 39 other clips (shamisen, guitar, harp, sitar, banjo, ...) and for 2.7% of windows of
+  Western music. So a high share of windows means "a zither: koto, or another zither (guzheng, kayagum,
+  hammered dulcimer)"; decide which from the scale (in / hirajoshi pentatonic) and context, and say so.
 
 **AUDIO TAGS** (raw AudioSet labels, 3 s windows averaged per 4 bars):
 - Probabilities are small (0.001-0.2): the F1-best thresholds on real recordings are 0.001-0.04. Compare labels

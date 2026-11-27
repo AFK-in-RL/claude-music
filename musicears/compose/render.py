@@ -4,10 +4,10 @@ Order of operations per note: swing (beat domain) -> humanize (seeded per part) 
 Controller curves (CC11 expression), patch changes and pitch-bend scoops/falls are rendered sample-accurately
 between events; at equal times the order is patch, controller, bend, note-off, note-on (so repeated notes re-strike).
 """
-import zlib
+import os, zlib
 import numpy as np
 import tinysoundfont
-from ..paths import soundfont
+from ..paths import soundfont, SOUNDS
 
 SR = 44100
 TAIL_S = 3.0
@@ -68,11 +68,13 @@ def events(score, part):
     return ev, bend_range
 
 
-def render_part(score, part, total, sf_bytes):
+def render_part(score, part, total, sf_bytes, preset=None):
+    """preset: (bank, program) overriding the instrument's General MIDI preset (a sampled SF2 library)."""
     syn = tinysoundfont.Synth(samplerate=SR)
     sfid = syn.sfload(sf_bytes, max_voices=128)
     inst = part.instrument
-    syn.program_select(0, sfid, inst.bank, inst.program, inst.drums)
+    bank, program = preset if preset else (inst.bank, inst.program)
+    syn.program_select(0, sfid, bank, program, inst.drums)
     syn.control_change(0, 7, 100)
     syn.control_change(0, 11, 127)
     ev, rng_semi = events(score, part)
@@ -102,12 +104,43 @@ def render_part(score, part, total, sf_bytes):
 
 def render(score, sound="GeneralUser-GS.sf2"):
     """Render every part; returns ({part name: stereo float32 array}, sample rate)."""
-    sf_bytes = open(soundfont(sound), "rb").read()
+    stems, sr, _ = render_sources(score, sound)
+    return stems, sr
+
+
+def render_sources(score, sound="GeneralUser-GS.sf2"):
+    """sound: a SoundFont file under ext/sounds, or 'best' (the sampled libraries of compose.library where
+    installed, the General MIDI SoundFont otherwise). Returns (stems, sample rate, {part: source used})."""
+    from . import library, sfz
+    gm = "GeneralUser-GS.sf2" if sound == "best" else sound
+    sf_bytes = open(soundfont(gm), "rb").read()
     total = int((score.sec(score.end) + TAIL_S) * SR)
-    stems = {name: render_part(score, p, total, sf_bytes) for name, p in score.parts.items() if p.notes}
+    stems, used = {}, {}
+    for name, p in score.parts.items():
+        if not p.notes:
+            continue
+        src, y = library.source(p.instrument.name, sound), None
+        if src and src["kind"] == "sfz":
+            try:
+                y = sfz.render_part_sfz(score, p, total, src["path"], src["transpose"], src["lo"], src["hi"], src.get("silent", ()), src.get("lead_ms", 0))
+                used[name] = "sfz " + os.path.relpath(src["path"], SOUNDS)
+            except sfz.SfzUnsupported as e:
+                used[name] = f"{gm} (instead of {os.path.basename(src['path'])}: {e})"
+        elif src and src["kind"] == "sf2":
+            out_of = sorted({n.pitch for n in p.notes if not src["lo"] <= n.pitch <= src["hi"]})
+            why = "patch changes" if p.programs else f"notes {out_of[:6]} outside {src['lo']}-{src['hi']}" if out_of else None
+            if why:
+                used[name] = f"{gm} (instead of {os.path.basename(src['path'])}: {why})"
+            else:
+                y = render_part(score, p, total, open(src["path"], "rb").read(), preset=(src["bank"], src["program"]))
+                used[name] = f"sf2 {os.path.relpath(src['path'], SOUNDS)} bank {src['bank']} program {src['program']}"
+        if y is None:
+            y = render_part(score, p, total, sf_bytes)
+            used.setdefault(name, gm)
+        stems[name] = y
     for name, y in stems.items():
         if not np.isfinite(y).all():
             raise RuntimeError(f"{name}: non-finite samples")
         if np.abs(y).max() < 1e-5:
-            raise RuntimeError(f"{name}: rendered silence (wrong program/bank for this sound library?)")
-    return stems, SR
+            raise RuntimeError(f"{name}: rendered silence from {used[name]} (wrong program/bank or key range?)")
+    return stems, SR, used

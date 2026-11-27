@@ -93,7 +93,8 @@ Keyboards: piano, bright piano, electric piano/rhodes, wurlitzer, harpsichord, c
 rock organ, church organ, accordion, harmonica. Mallets: glockenspiel, music box, vibraphone, marimba,
 xylophone, tubular bells, steel drums, kalimba. Guitars and basses: nylon guitar, steel guitar, jazz guitar,
 clean guitar, muted guitar, overdrive guitar, distortion guitar, banjo, upright bass, electric bass, picked bass,
-fretless bass, slap bass, synth bass, synth bass 2. Strings: violin, viola, cello, contrabass, strings,
+fretless bass, slap bass, synth bass, synth bass 2. Strings: violin, viola, cello, contrabass (soloists),
+violins, violins 2, violas, cellos, basses (sections; may divide into chords), strings (whole section),
 slow strings, tremolo strings, pizzicato strings, harp, timpani. Voices: choir, voice oohs, synth voice.
 Brass: trumpet, muted trumpet, trombone, horn, tuba, brass section, synth brass. Reeds and pipes: soprano sax,
 alto sax, tenor sax, baritone sax, oboe, english horn, bassoon, clarinet, piccolo, flute, recorder, pan flute,
@@ -102,6 +103,31 @@ Japanese and world: shamisen, koto, shinobue (piccolo colour), taiko, woodblock,
 Drum kits: drums, room kit, power kit, electronic kit, 808 kit, jazz kit, brush kit, orchestra kit.
 
 Each has a practical range (used by the checks); write within it. Ranges are sounding pitch.
+
+## Sound sets
+
+`build` uses `--sound best` by default: each instrument is played from a sampled library where one is installed
+and suitable (Virtual Playing Orchestra for orchestral strings, winds, brass, choir and mallets; Salamander
+grand piano; Karoryfer baritone sax, upright and electric bass, archtop jazz guitar and drum kits;
+yukishami shamisen; SCC taiko), otherwise from the General MIDI SoundFont (GeneralUser GS). `mix.txt` lists
+the source of every part. `--sound GeneralUser-GS.sf2` (or any SoundFont in ext/sounds) uses one SoundFont for
+everything. The table is musicears/compose/library.py.
+- A part goes back to the SoundFont when the sampled library cannot play it as written: patch changes
+  (`p.patch`), scoops or falls wider than 2 semitones, notes outside the library's range (upright bass above
+  A#3, tuba above D4, shamisen below C3) or drum notes the kit lacks (the brush kit has no congas, wood blocks,
+  triangle or shaker). `mix.txt` says why.
+- No sampled sound for koto, shakuhachi, alto, tenor and soprano sax, clean/rock guitars, organs, synths: these
+  stay General MIDI. (The installed alto sax library, Weresax, was heard as a synthesizer by the listening
+  models on every program, so it is not used.)
+- How the two sound sets compare, as far as the listening models can tell (eval/eval_sound_sets_stems.py, 19
+  parts on their own stems): both are recognised as the intended instrument about equally (median INSTRUMENTS
+  score 3.0x General MIDI, 2.8x sampled; trombone and section basses clearer when sampled). That measures
+  recognisability, not beauty: General MIDI sounds are clean textbook timbres the models find easy. Shamisen
+  and taiko are the exception: only the sampled ones are recognised (CLAP rank 1 and 2, against 22 and 6).
+- Sampled sustain notes (strings, winds, brass) start on time but take 0.1-0.2 s to reach full level (bow and
+  breath attacks). Fast runs of sustain notes can sound soft; give them accents (higher velocity) or write
+  them for an instrument with a quick attack.
+- Rendering through sfizz takes seconds per part; the first build after installing the libraries is slower.
 
 Drum names: kick kick2 snare snare2 rim clap hh hho pedal crash crash2 ride bell splash china tom1 tom2 tom3
 tom4 floor floor2 tamb cowbell bongo_hi bongo_lo conga_mute conga_hi conga_lo timbale_hi timbale_lo agogo_hi
@@ -117,7 +143,9 @@ Dynamics you write (velocities, `dyn`) are kept: each part gets one fixed gain.
 ## Build and verify outputs
 
 `<piece>.out/`: `check.txt` (static checks), `score.mid`, `stems/<part>.wav`, `mix.wav`, `mix.mp3`, `mix.txt`
-(gains and loudness), and after verify `listen/` (the full listening report of your mix) and `verify.txt`.
+(gains, loudness, sound source per part), and after verify `listen/` (the full listening report of your mix),
+`verify.txt` and `verify.json`. verify.txt also says, per part, how often the listening models recognised the
+intended instrument (INSTRUMENTS score over the windows the part plays); this is information, not a pass mark.
 
 Pass marks in verify.txt (what the listening models reach on clean music): beats F >= 0.90, downbeats F >= 0.80,
 harmony match >= 70% of the time, pitch-class correlation >= 0.80, melody recall >= 60% per section.

@@ -475,11 +475,11 @@ def instrument_scores(y, sr, cache):
     """musicears.instrument_probe on 10 s windows (hop 5 s), cached; scores are divided by each class's presence
     threshold, so 1.0 is the boundary."""
     from musicears import instrument_probe as ip
-    if not os.path.exists(cache):
-        c, classes, s, thr, how = ip.presence(y, sr)
-        np.savez(cache, centres=c, classes=np.array(classes), ratio=s / thr, how=np.array(how))
+    if not os.path.exists(cache) or "zither" not in np.load(cache).files:
+        c, classes, s, thr, how, ex = ip.presence(y, sr)
+        np.savez(cache, centres=c, classes=np.array(classes), ratio=s / thr, how=np.array(how), zither=ex["Zither"])
     z = np.load(cache)
-    return z["centres"], list(z["classes"]), z["ratio"], str(z["how"])
+    return z["centres"], list(z["classes"]), z["ratio"], str(z["how"]), z["zither"]
 
 
 def _ratio_list(r, classes, lo=1.0, top=6):
@@ -488,7 +488,8 @@ def _ratio_list(r, classes, lo=1.0, top=6):
 
 
 def instruments_section(y, sr, d):
-    c, classes, R, how = instrument_scores(y, sr, f"{d}/instruments.npz")
+    from musicears.instrument_probe import ZITHER_KOTO
+    c, classes, R, how, zi = instrument_scores(y, sr, f"{d}/instruments.npz")
     on = R >= 1.0
     L = [f"\nINSTRUMENTS (20 classes in 10 s windows, hop 5 s; scorer: {how}. Numbers are score / presence "
          "threshold: 1.0x is the boundary, set for best F1 on labelled real recordings. Measured mean average "
@@ -496,6 +497,9 @@ def instruments_section(y, sr, d):
     share = on.mean(axis=0)
     L.append("  share of windows above threshold: " + (", ".join(
         f"{classes[i]} {share[i] * 100:.0f}%" for i in np.argsort(share)[::-1] if share[i] > 0) or "none"))
+    zs = float(np.mean(zi >= ZITHER_KOTO)) if len(zi) else 0.0
+    L.append(f"  zither (AudioSet label; koto is a zither): {zs * 100:.0f}% of windows at >= {ZITHER_KOTO} (max {zi.max():.2f}); "
+             "koto recordings were mostly above, Western music above in about 3% of windows")
     for k, t in enumerate(c):
         a = t - 5.0
         if abs(a / 10.0 - round(a / 10.0)) > 1e-6:     # print non-overlapping windows only (0-10, 10-20, ...)
@@ -571,7 +575,7 @@ def stems_section(wav, d, _json):
         line = f"  {k:7s} level {level:+.0f} dB, active {share * 100:.0f}% | AST {top} | per 30 s: {'; '.join(per)}"
         summary[k]["ast_top"] = [labels[i] for i in np.argsort(m)[::-1][:3]]
         # 20-class instrument scores on the stem alone (validated on full mixes only), median over active windows
-        ic, icl, IR, _ = instrument_scores(S[k], sr, f"{d}/instruments_{k}.npz")
+        ic, icl, IR, _, _ = instrument_scores(S[k], sr, f"{d}/instruments_{k}.npz")
         isel = act[np.clip(np.floor(ic).astype(int), 0, K - 1)]
         med = np.median(IR[isel] if isel.any() else IR, axis=0)
         line += f" | INSTR {_ratio_list(med, icl, top=3) or '-'}"

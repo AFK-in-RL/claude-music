@@ -60,6 +60,10 @@ REGISTRY = {i.name: i for i in [
     _i("tremolo strings", 44, 36, 96, "strings"), _i("pizzicato strings", 45, 28, 96, "strings"),
     _i("harp", 46, 24, 103, "strings"), _i("timpani", 47, 38, 60, "perc", mono=True),
     _i("strings", 48, 28, 96, "strings"), _i("slow strings", 49, 28, 96, "strings"), _i("synth strings", 50, 28, 96, "synth"),
+    # string sections (General MIDI has only soloists, so the SoundFont plays the solo sound; the 'best' sound set
+    # uses section samples); sections may divide, so they are not one-note instruments
+    _i("violins", 40, 55, 96, "strings"), _i("violins 2", 40, 55, 96, "strings"), _i("violas", 41, 48, 88, "strings"),
+    _i("cellos", 42, 36, 81, "strings"), _i("basses", 43, 28, 67, "strings"),
     _i("choir", 52, 48, 81, "voice"), _i("voice oohs", 53, 48, 81, "voice"), _i("synth voice", 54, 48, 84, "synth"),
     _i("orchestra hit", 55, 36, 84, "fx"),
     # brass
@@ -83,7 +87,8 @@ REGISTRY = {i.name: i for i in [
     # Japanese / world (GM programs)
     _i("shamisen", 106, 45, 81, "japanese", mono=True), _i("koto", 107, 50, 86, "japanese"),
     _i("shinobue", 72, 69, 96, "japanese", mono=True),   # no GM shinobue: piccolo is the closest GM colour
-    _i("taiko", 116, 36, 60, "perc"), _i("woodblock", 115, 60, 84, "perc"), _i("steel drums", 114, 60, 84, "mallet"),
+    # taiko up to C5: patterns.taiko puts rim strokes (ka) at G4, and the sampled taiko maps drums up to A#4
+    _i("taiko", 116, 36, 72, "perc"), _i("woodblock", 115, 60, 84, "perc"), _i("steel drums", 114, 60, 84, "mallet"),
     _i("sitar", 104, 48, 84, "world", mono=True), _i("banjo", 105, 48, 84, "guitar"), _i("kalimba", 108, 60, 88, "mallet"),
     # drum kits (GM/GS bank 128 presets)
     _i("drums", 0, 27, 87, "drums", bank=128, drums=True, drum_map=GM_DRUMS),
