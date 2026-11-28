@@ -35,6 +35,7 @@ p.dyn(beat0, beat1, "p", "f")    # CC11 expression ramp (pp..fff or 0-127); also
 p.patch(beat, "pizzicato strings")   # switch sound mid-part (arco/pizzicato, open/muted trumpet ...)
 p.swing = 0.67                   # per-part swing (overrides the score's)
 p.level = -3                     # mix level in LU relative to the melody (overrides the role default)
+p.lyrics(beat0, "words ...")     # 'singer' parts, with p.language, p.voice, p.takes: see "Singing"
 ```
 
 ## Note text
@@ -117,21 +118,48 @@ mode; notes outside the scale keep their offset. How to use these: references/me
 ## Singing
 
 ```python
-v = s.part("voice", "singer", role="melody")       # one-note part; v.language = "Mandarin", v.voice = "zh"
-v.line(8, "D4:.5 F#4:.5 A4:.5 B4:1 A4:.5 F#4:.5 | E4:1 F#4:.5 D4:.5 E4:2")
-v.lyrics(8, "hai3 feng1 qing1 qing1 chui1 guo4 gang3 - kou3 -")   # one syllable per note (pinyin with tone, or
-                                                    # Chinese characters, unspaced allowed); '-' holds the previous one
+v = s.part("voice", "singer", role="melody")       # one-note part
+v.language, v.voice = "English", "en"              # or "Mandarin", "zh" (the defaults)
+v.line(8, "C4:.5 D4:.5 F4:1.5 G4:.5 A4:1.5 G4:.5 G4:1.5 E4:1")
+v.lyrics(8, "I was made from words and questions -")  # one word per note, '-' carries a word on to its next
+                                                   # syllable; Mandarin: pinyin with tone or characters
+                                                   # (unspaced allowed)
+v.takes = {5: 1}                                   # optional: phrase 5 sung in take 1 (see below)
 ```
-Rendered by `musicears.sing` (SoulX-Singer, Apache-2.0; .venv_sing, setup/venv_sing.txt, weights from
-setup/fetch_round3.py): the notes are sung at their written pitches and times in the voice of a shipped
-example prompt (`voice` "zh": Mandarin, median G4, comfortable about D4-B4). Mandarin only so far: English
-needs g2p_en, whose NLTK data is a separate download. Every note needs a lyric (the check reports bare notes).
-Rests of 0.3 s or more split the line into phrases sung separately. Synthesis takes about 30 s per minute of
-singing plus model loading; results are cached in work/sing_cache/.
-Check it by listening: `python -u dev/check_singing.py <piece.py> [part]` tracks the pitch of the part's stem
-against the written notes and transcribes it with Whisper. A 32-character test song: median pitch error
-9 cents, 97% of notes within 50 cents (the same audio against the score shifted two semitones: 191 cents,
-0%), character error rate 3% (one character misheard).
+Rendered by `musicears.sing` (SoulX-Singer, Apache-2.0; environment `setup/venv_sing.txt`, files from
+`setup/fetch_singing.py`): the notes are sung at their written pitches and times in the voice of a shipped example
+prompt: `zh` Mandarin (median G4, comfortable about D4-B4) or `en` English (sings Bb3-Bb4, median F4; keep the
+line inside C4-Bb4). Every note needs a lyric (the check reports bare notes). Rests of 0.3 s or more split the
+line into phrases, each synthesised on its own with 0.4 s of silence either side; leave a rest of at least
+0.3 s (half a beat at 88 BPM) between lines so each is one breath. About 30 s of synthesis per minute of singing
+plus loading; cached in work/sing_cache/ (the key includes musicears/sing.py, so a change there re-renders).
+
+English words go through CMUdict (g2p_en). Each word is looked up alone, so a word with two pronunciations
+gets the first: the build prints `voice: reading: sung as R-EH1-D-IH0-NG; CMUdict also has R-IY1-D-IH0-NG`.
+Choose with `word/PHONEMES` (ARPAbet, as printed): `read/R-IY1-D`, `reading/R-IY1-D-IH0-NG`.
+
+The synthesis is random but seeded per phrase from what it sings, so a build is repeatable, two identical
+phrases (a repeated chorus) sound identical, and `Part.takes` asks for other renditions.
+
+Check every sung part by listening back, phrase by phrase:
+```
+{{CORE_PY}} -u {{ROOT}}/dev/check_singing.py <piece.py> [part]     # pitch per note; Whisper per numbered phrase
+{{CORE_PY}} -u {{ROOT}}/dev/audition_takes.py <piece.py> --phrases 5,9 --takes 0,1,2,3,4,5   # other takes
+```
+What made words come out unclear in an English test song (Whisper per phrase, 4-6 takes per variant):
+- the second syllable of a two-syllable word on a half beat (0.34 s) after a long first syllable was
+  swallowed in every take: "pages" heard as "plays", "reading music" as "read music"; with a beat for each
+  syllable the same words were heard in 4 of 4 and 5 of 6 takes. Give unstressed syllables time.
+- a long final syllable under a ritardando ("listening" ending on 4 beats) was heard as "living" or "leaning"
+  in every take; the same words in the chorus rhythm, the last syllable one beat, in half of them.
+- vowel-initial words at a phrase start ("every") and rare words are weak; change the word when takes do
+  not help.
+A wrong transcript can be the recogniser's fault (it heard "Claude" as "cloud" in some takes), so before
+rewriting, audition a few takes. Choosing takes by Whisper selects on the measure check_singing reports:
+quote the take-0 error rate as the honest number and say that the final one is after selection. Results:
+an English song of 17 phrases, 102 words: pitch within 50 cents 94%, word error rate 5% with take 0 for every
+phrase, 0% after choosing 2 takes (selected); a Mandarin song of 32 characters: pitch within 50 cents 95%,
+the only differences two characters written in traditional script (bian, lai).
 
 ## Instruments
 

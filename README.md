@@ -19,9 +19,12 @@ compositions by listening back:
   instruments playing chords, parallel fifths and octaves, non-chord tones on strong beats, muddy low voicings),
   rendered per part from sampled instrument libraries where installed (orchestra, grand piano, jazz bass, guitar
   and drums, shamisen, taiko; checked key by key for range and pitch) or a General MIDI SoundFont, mixed to
-  loudness targets, and exported to MIDI, WAV and MP3.
+  loudness targets, and exported to MIDI, WAV and MP3. Sung parts with lyrics (Mandarin, English) are synthesised
+  by SoulX-Singer at the written pitches and times, repeatably (seeded per phrase, with alternative takes).
 - **Closing the loop**: `verify` listens to the rendered mix with the same models and compares what was heard
-  with the score (beats, bar starts, chords, pitch-class profile, melody audibility per section).
+  with the score (beats, bar starts, chords, pitch-class profile, melody audibility per section);
+  `dev/check_singing.py` compares a sung part's pitch with the written notes and its words, phrase by phrase,
+  with the lyrics. A listener-feedback log keeps judgements next to the piece they were made on.
 
 ## How well it works
 
@@ -49,6 +52,7 @@ Components measured on public annotated data (scripts in `eval/`):
 | sung notes (onset 50 ms, pitch 50 cents) | vocadito | F-measure 0.64 (two human annotators agree at 0.75) |
 | lyrics from the separated voice | JamendoLyrics (79 real songs, 4 languages) | word error rate 0.24 (German 0.13, English 0.31) |
 | swing, tempo changes, dynamics, articulation, panning | renders with known settings | 13 of 13 checks pass |
+| synthesised singing (pitch, words) | an English test song (17 phrases, 102 words) and a Mandarin one (32 characters) | notes within 50 cents 94% and 95%; English word error rate 5% with every phrase in its first take (Whisper per phrase) |
 
 Details and caveats: `skill/musicears/references/listening-guide.md`.
 
@@ -58,7 +62,8 @@ Details and caveats: `skill/musicears/references/listening-guide.md`.
 - For listening: an NVIDIA GPU is strongly recommended (a minute or so per 3 minutes of audio). The pinned build
   is PyTorch 2.8.0 with CUDA 12.8 (supports RTX 50-series). CPU works but is slow.
 - About 5.5 GB for the listening models (transcription, beats, tags, separation, pitch, lyrics); sound libraries
-  (about 7 GB) and evaluation data (about 15 GB) are optional.
+  (about 7 GB), singing (2.8 GB of weights plus its own environment, about 8 GB with PyTorch) and evaluation
+  data (about 15 GB) are optional.
 
 ## Setup
 
@@ -81,6 +86,15 @@ libraries (about 7 GB, each under its own licence listed in `setup/sounds_manife
 
 ```
 .venv_models/Scripts/python -u setup_sounds.py
+```
+
+Optional, singing (a third environment: SoulX-Singer pins packages the others cannot share):
+
+```
+python -m venv .venv_sing
+.venv_sing/Scripts/python -m pip install torch==2.8.0+cu128 torchaudio==2.8.0+cu128 --index-url https://download.pytorch.org/whl/cu128
+.venv_sing/Scripts/python -m pip install -r setup/venv_sing.txt
+.venv_sing/Scripts/python -u setup/fetch_singing.py   # code, weights and pronunciation data, pinned and checksummed
 ```
 
 Optional, for the instrument-presence probe (otherwise the AudioSet labels are mapped directly) and for the
@@ -122,8 +136,9 @@ Install the skill for Claude Code:
 | `skill/musicears/` | the Claude Code skill (instructions and reference guides) |
 | `eval/` | blind-test generators and scorers; evaluations of repeats, performance and production measures, singing voice, lyrics and instrument presence on public datasets |
 | `examples/` | example pieces |
+| `dev/` | listening checks and probes used while developing: sung parts (`check_singing`, `audition_takes`), sound-library measurements, stuck-note detection |
 | `tests/` | unit tests (CPU only) |
-| `setup/`, `setup_models.py` | pinned model manifest and downloader |
+| `setup/`, `setup_models.py`, `setup_sounds.py` | pinned manifests and downloaders; environments for singing (`venv_sing.txt`, `fetch_singing.py`) and for re-running the MOSS-Music evaluation (`venv_moss.txt`, `fetch_moss.py`) |
 
 Nothing large is committed: model weights, sound libraries, generated audio and analyses live in gitignored
 folders (`ext/`, `work/`, `*.out/`).
@@ -142,6 +157,8 @@ folders (`ext/`, `work/`, `*.out/`).
 | [CLAP](https://huggingface.co/laion/clap-htsat-fused) (clap-htsat-fused) | zero-shot instrument names, including Japanese instruments | Apache-2.0 |
 | [TinySoundFont](https://pypi.org/project/tinysoundfont/) | rendering SoundFonts | MIT |
 | [sfizz](https://sfz.tools/sfizz/) | rendering SFZ instrument libraries | BSD-2-Clause |
+| [SoulX-Singer](https://github.com/Soul-AILab/SoulX-Singer) code and weights | singing voice synthesis (its two example prompt voices) | Apache-2.0 |
+| [g2p_en](https://github.com/Kyubyong/g2p), [NLTK](https://www.nltk.org/) with CMUdict 0.6 and the averaged perceptron tagger | English pronunciation | Apache-2.0; CMUdict use unrestricted (acknowledgement requested); tagger MIT |
 | sampled instrument libraries (Virtual Playing Orchestra, Salamander Grand Piano, Karoryfer sets, yukishami, SCC Taiko, ...) | instrument sounds | per library, listed in `setup/sounds_manifest.json` (CC0, CC BY, CC BY-SA, free-use terms); renders made with the CC BY-SA taiko may need to carry that licence |
 
 The YourMT3+ checkpoint is loaded with PyTorch's weights-only unpickler and an explicit allow-list of classes;

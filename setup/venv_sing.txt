@@ -16,3 +16,8 @@ scipy==1.15.3
 tqdm==4.67.1
 einops==0.8.2
 pypinyin==0.55.0
+# English lyrics: g2p_en (pulls nltk). Its NLTK data lives in ext/nltk_data, fetched by setup/fetch_singing.py
+# (cmudict, averaged_perceptron_tagger_eng); musicears.sing blocks g2p_en's own nltk.download at import.
+g2p_en==2.1.0
+nltk==3.10.4
+inflect==7.6.0

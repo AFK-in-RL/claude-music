@@ -51,6 +51,9 @@ class Part:
                                  # to its own part, e.g. a legato trio, leaves the balance as it was)
     language: str = "Mandarin"   # 'singer' parts: language of the lyrics (musicears.sing)
     voice: str = "zh"            # 'singer' parts: timbre prompt (musicears.sing.VOICES)
+    takes: dict = field(default_factory=dict)  # 'singer' parts: {phrase number: take}; the synthesis is random
+                                 # but seeded per phrase, take 0 by default; another take is another rendition
+                                 # (phrases are numbered from 0 as dev/check_singing.py lists them)
     legato: float | None = None  # seconds a note overlaps the next one it is connected to (one-note parts):
                                  # None = automatic (render.AUTO_LEGATO_S, notes of a beat or longer only, so
                                  # short notes stay tongued); 0 = off; a value = every connected note

@@ -3,9 +3,12 @@
   pitch   pYIN on the part's own stem (the build's stems/<part>.wav: dry, solo); per note the median of the
           voiced frames in its middle 60%; error in cents against the written pitch; share within 50 cents
           (the nearest semitone) and within 100 cents; notes with no voiced frame are counted as missed
-  words   Whisper (musicears.vocals.lyrics, in .venv_models) on the same stem, language given; Chinese:
-          character error rate of the transcript against the written lyrics (edit distance / length, ignoring
-          punctuation and spaces); English: word error rate
+  words   Whisper (musicears.vocals.lyrics, in .venv_models) on the same stem, language given, one sung phrase
+          at a time (phrases split as musicears.sing.segments splits them, each cut as its segment: LEAD_S
+          either side, up to the middle of the rest to a neighbour): a whole-stem pass drops repeated lines, so every repeated chorus counted as errors. Chinese:
+          character error rate against the written lyrics (edit distance / length, ignoring punctuation and
+          spaces); English: word error rate; both pooled over the phrases and listed per phrase, numbered as
+          Part.takes counts them
 Run with the core environment:  python -u dev/check_singing.py <piece.py> [<part name>] [--out DIR]
 """
 import json, os, re, runpy, subprocess, sys
@@ -15,6 +18,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from musicears.paths import models_python
 from musicears.compose.build import out_dir
+from musicears.sing import SEG_REST_S, SEG_MAX_S, LEAD_S   # split as musicears.sing.segments splits
+
+PAD_S = LEAD_S   # audio kept around each phrase's notes: the whole segment as sung (the model makes sound
+                 # from the segment start; cut at the first note, 'I was made' was heard as 'Howls me')
+LANG = {"Mandarin": "zh", "English": "en", "Cantonese": "yue"}
 
 
 def edit_distance(a, b):
@@ -26,14 +34,69 @@ def edit_distance(a, b):
     return d[len(b)]
 
 
+def load(piece, part=None):
+    s = runpy.run_path(os.path.abspath(piece))["score"]()
+    part = part or next(k for k, p in s.parts.items() if p.instrument.name == "singer")
+    return s, part, s.parts[part]
+
+
+def phrases(s, p):
+    """[(start_s, end_s, text)] of the part's phrases, in the order Part.takes numbers them."""
+    sep = "" if LANG.get(p.language) in ("zh", "yue") else " "
+    out = []
+    for n in sorted(p.notes, key=lambda n: n.beat):
+        t0, t1 = s.sec(n.beat), s.sec(n.beat + n.dur)
+        if not out or t0 - out[-1][1] >= SEG_REST_S - 1e-9 or t1 - out[-1][0] > SEG_MAX_S:
+            out.append([t0, t1, []])
+        out[-1][1] = t1
+        if n.lyric and n.lyric != "-":
+            out[-1][2].append(n.lyric.split("/")[0])  # 'word/PHONEMES': the word
+    return [(a, b, sep.join(w)) for a, b, w in out]
+
+
+def cuts(ph):
+    """[start_s, end_s] to transcribe per phrase: PAD_S either side, but never past the midpoint of the rest to
+    a neighbouring phrase (with 0.4 s padding and 0.34 s rests, the next line's first word was heard too)."""
+    out = []
+    for i, (a, b, _) in enumerate(ph):
+        lo = a - PAD_S if i == 0 else max(a - PAD_S, (ph[i - 1][1] + a) / 2)
+        hi = b + PAD_S if i == len(ph) - 1 else min(b + PAD_S, (b + ph[i + 1][0]) / 2)
+        out.append([max(0.0, lo), hi])
+    return out
+
+
+def transcribe(wav, spans, language, tmp):
+    """Whisper on each [start_s, end_s] of a wav, separately -> list of texts."""
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(spans, f)
+    code = ("import json, sys, soundfile as sf; from musicears.vocals import lyrics; "
+            "y, sr = sf.read(sys.argv[1], dtype='float32', always_2d=True); y = y.mean(axis=1); "
+            "out = [' '.join(seg['text'] for seg in lyrics(y[max(0, int(a * sr)):int(b * sr)], sr, "
+            "language=sys.argv[3], vad=False)['segments']) for a, b in json.load(open(sys.argv[2]))]; "
+            "print(json.dumps(out, ensure_ascii=False))")
+    r = subprocess.run([models_python(), "-u", "-c", code, wav, tmp, language], capture_output=True, text=True,
+                       cwd=ROOT, encoding="utf-8", timeout=3600)
+    if r.returncode != 0:
+        raise RuntimeError("Whisper failed:\n" + r.stderr[-1500:])
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def errors(written, heard, language):
+    """(edits, length, unit) of a transcript against the written text."""
+    if language in ("zh", "yue"):
+        norm, unit = (lambda t: list(re.sub(r"[\s\W_]+", "", t))), "character"
+    else:
+        norm, unit = (lambda t: re.sub(r"[^\w\s']", " ", t.lower()).split()), "word"
+    w = norm(written)
+    return edit_distance(w, norm(heard)), len(w), unit
+
+
 def main():
     a = sys.argv[1:]
     out = a[a.index("--out") + 1] if "--out" in a else None
     a = [x for x in a if x not in ("--out", out)]
-    piece, part = a[0], (a[1] if len(a) > 1 else None)
-    s = runpy.run_path(os.path.abspath(piece))["score"]()
-    part = part or next(k for k, p in s.parts.items() if p.instrument.name == "singer")
-    p = s.parts[part]
+    piece = a[0]
+    s, part, p = load(piece, a[1] if len(a) > 1 else None)
     wav = os.path.join(out_dir(piece, out), "stems", part + ".wav")
     y, sr = sf.read(wav, dtype="float32", always_2d=True)
     y = y.mean(axis=1)
@@ -52,29 +115,24 @@ def main():
     print(f"pitch: {len(p.notes)} notes, {missed} with no voiced frame; median |error| {np.median(e):.0f} cents; "
           f"within 50 cents {np.mean(e <= 50):.0%}, within 100 cents {np.mean(e <= 100):.0%} of the sung notes; "
           f"median signed error {np.median(errs):+.0f} cents")
-    # words, in the models environment
-    written = "".join(n.lyric for n in sorted(p.notes, key=lambda n: n.beat) if n.lyric and n.lyric != "-")
-    lang = {"Mandarin": "zh", "English": "en", "Cantonese": "yue"}.get(p.language, None)
-    code = ("import json, sys, soundfile as sf; from musicears.vocals import lyrics; "
-            "y, sr = sf.read(sys.argv[1], dtype='float32', always_2d=True); "
-            "r = lyrics(y.mean(axis=1), sr, language=sys.argv[2]); "
-            "print(json.dumps(r, ensure_ascii=False))")
-    r = subprocess.run([models_python(), "-u", "-c", code, wav, lang], capture_output=True, text=True, cwd=ROOT,
-                       encoding="utf-8", timeout=1800)
-    if r.returncode != 0:
-        print("words: Whisper failed:", r.stderr[-1500:]); return
-    res = json.loads(r.stdout.strip().splitlines()[-1])
-    heard = "".join(seg["text"] for seg in res["segments"])
-    if lang in ("zh", "yue"):
-        clean = lambda t: re.sub(r"[\s\W_]+", "", t)
-        w, h = clean(written), clean(heard)
-        cer = edit_distance(w, h) / max(len(w), 1)
-        print(f"words: written {len(w)} characters, heard {len(h)}; character error rate {cer:.0%}")
-    else:
-        w, h = written.lower().split(), re.sub(r"[^\w\s']", " ", heard.lower()).split()
-        print(f"words: word error rate {edit_distance(w, h) / max(len(w), 1):.0%}")
-    print("  written:", written)
-    print("  heard:  ", heard)
+    lang = LANG.get(p.language)
+    ph = phrases(s, p)
+    try:
+        heard = transcribe(wav, cuts(ph), lang,
+                           os.path.join(os.path.dirname(wav), part + ".phrases.json"))
+    except RuntimeError as ex:
+        print("words:", ex); return
+    edits = total = 0
+    lines = []
+    for k, ((a, b, text), h) in enumerate(zip(ph, heard)):
+        ed, n, unit = errors(text, h, lang)
+        edits += ed; total += n
+        lines.append(f"  {k:2d} {a:6.1f} s  {ed / max(n, 1):4.0%}  written: {text}")
+        lines.append(f"                     heard:   {h}")
+    print(f"words: {len(ph)} phrases, each transcribed on its own; {unit} error rate {edits / max(total, 1):.0%} "
+          f"({edits} edits in {total} {unit}s)")
+    for line in lines:
+        print(line)
 
 
 if __name__ == "__main__":
