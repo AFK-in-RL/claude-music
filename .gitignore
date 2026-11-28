@@ -1,6 +1,8 @@
 # Python environments
 .venv/
 .venv_models/
+.venv_sing/
+.venv_moss/
 __pycache__/
 *.egg-info/
 

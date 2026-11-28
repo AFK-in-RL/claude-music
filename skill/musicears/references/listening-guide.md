@@ -91,6 +91,11 @@ A probe trained on MusicNet for viola, horn, oboe, bassoon and flute did well on
 heard (average precision 0.66-0.92, cross-validated by composition) but not on sampled orchestral instruments
 (on rendered stems it called trombones and tuba "horn" and clarinets "flute"), so it is not used
 (`eval/eval_musicnet_probe.py`).
+An audio language model was tried for this too: MOSS-Music-8B-Instruct (OpenMOSS, Apache-2.0), asked to name the
+instruments of 105 MusicNet clips of 30 s (`eval/eval_moss_instruments.py`). It answered "piano" for 85 of them,
+named no horn, oboe, bassoon or clarinet (recall 0 for each; the scorer above reaches clarinet F1 0.72), and
+asked in Chinese it called a wind quintet and a string quartet "a cappella voices". Free descriptions were
+sometimes right (a piano quintet's strings and piano) but not reliably. Not used for instruments.
 
 - On real recordings trust the strong classes; for clarinet, organ, mandolin, flute and accordion say "possibly".
 - Classical recordings (MusicNet: 330 recordings, 24,000 windows, never seen by AST or the probe): piano 0.99,
@@ -280,6 +285,7 @@ BARS as `word@beat`). Word error rate (edits / reference words):
 | data | result |
 |---|---|
 | 79 real songs, separated vocals (JamendoLyrics) | 0.24 overall (two runs): English 0.30-0.31, French 0.28, German 0.13-0.14, Spanish 0.21-0.22; language identified 79/79 |
+| the same 79 songs, MOSS-Music-8B-Instruct (an audio language model; `eval/eval_moss_lyrics.py`) | 0.61 on the mix, 0.51 on the separated vocals: 4 songs ran into endless repetition ("oh oh oh ...", 2,000 words); without them 0.31 against Whisper's 0.235 on the same songs; per-song median 0.29 against 0.21. Better than Whisper on 24 of 79 songs. Not used |
 | 40 solo singers (vocadito) | English 0.10 (17 clips), French 0.13 (9), Tagalog 0.20 (6); Catalan, Spanish, Hawaiian 0.5-0.6 (1-2 clips each); Mandarin 0.12 character error rate (2 clips) |
 
 Read lyrics as "the recognition reads ...", never as the official text. Known failure modes:
