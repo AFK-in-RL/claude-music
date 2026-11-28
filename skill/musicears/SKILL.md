@@ -36,7 +36,12 @@ Run every Python command with `-u` so progress lines appear. If an environment i
    ```
    {{MODELS_PY}} -u -m musicears.segment <audio> <listen dir> <t0> <t1>
    ```
-5. Answer with evidence: cite times, numbers and which model said what.
+5. To read or reuse a tune, write its melody out as note text, bar by bar (the sung line when there is a singer, otherwise the top line of the melody instrument):
+   ```
+   {{CORE_PY}} -u -m musicears.melody_text <listen dir> [--from S --to S] [--meter 4] [--key "Eb major"]
+   ```
+   Notes the transcription missed become rests; check doubtful bars in an image. Set `--meter` when the report's METER line shows the tracker counted half or double bars.
+6. Answer with evidence: cite times, numbers and which model said what.
 
 Read `references/listening-guide.md` before your first analysis in a session. It explains each report section and the known failure modes; skipping it leads to confident wrong answers (for example a tempo off by 2x, or "clarinet" for an oboe).
 
@@ -57,7 +62,7 @@ Read `references/listening-guide.md` before your first analysis in a session. It
 
 The workflow is plan -> write -> check -> build -> verify -> revise. Verification is the step that replaces your missing ears, so do not skip it.
 
-1. **Plan in words first**: form (sections and bar counts), key and modulations, tempo and meter, the harmonic plan, instrumentation with a role per part (melody, counter, harmony, pad, bass, drums, perc), and the dynamic shape. For a style, read the matching guide: `references/styles/orchestral.md`, `japanese.md`, `jazz.md`, `pop-electronic.md`.
+1. **Plan in words first**: form (sections and bar counts), key and modulations, tempo and meter, the harmonic plan, instrumentation with a role per part (melody, counter, harmony, pad, bass, drums, perc), and the dynamic shape. For a style, read the matching guide: `references/styles/orchestral.md`, `japanese.md`, `jazz.md`, `pop-electronic.md`. For the tune itself read `references/melody.md`: start from a motif and develop it (`musicears.compose.melody`: sequence, invert, augment; `to_text` places the bar lines for you), shape one high point, end phrases on stable degrees.
 2. **Write `<name>.py`** in the user's project folder, defining `def score() -> Score`. The API is in `references/compose-api.md`; the short version:
    ```python
    from musicears.compose import Score, theory as th
@@ -76,7 +81,7 @@ The workflow is plan -> write -> check -> build -> verify -> revise. Verificatio
    ```
    {{CORE_PY}} -u -m musicears.compose.build <name>.py
    ```
-   Read `check.txt`. Errors (a one-note instrument playing chords) stop the build. Treat warnings as questions: parallel octaves may be an intended doubling; out-of-range notes are usually mistakes.
+   Read `check.txt`. Errors (a one-note instrument playing chords) stop the build. Treat warnings as questions: parallel octaves may be an intended doubling; out-of-range notes are usually mistakes. Each melody part also gets a critique (range, steps against leaps, recovery after large leaps, the high point, recurring figures, phrase endings); revise the tune when it says the line has no recurring figure, an unrecovered leap or no clear peak, unless that is what you meant.
 4. **Verify by listening** (runs the listening models on the mix, so it uses the GPU for about a minute):
    ```
    {{CORE_PY}} -u -m musicears.compose.verify <name>.py

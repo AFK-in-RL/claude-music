@@ -39,6 +39,10 @@ def check(score):
     out += _parallels(score)
     out += _harmony(score)
     out += _mud(score)
+    from .melody import critique
+    for p in score.parts.values():
+        if p.role == "melody" and p.notes and not p.instrument.drums:
+            out += critique(p, score)
     return out
 
 

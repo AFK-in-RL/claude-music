@@ -1,0 +1,255 @@
+"""Melody tools for composing: motifs as note lists, diatonic transformations, note text with automatic bar
+lines, and a melody critique (used by check.py on melody parts).
+
+A motif is a list of (pitch, beats): pitch a MIDI number, or None for a rest.
+  parse("D5:1 E5:.5 r:.5 F5:2")        -> motif (bar lines and modifiers ignored; chords keep the top note)
+  to_text(motif, score, beat0)         -> note text with bar lines from the score's meter map, notes that cross a
+                                          bar line split and tied (~); feed it to Part.line(beat0, ...)
+  key_at(score, beat)                  -> (tonic pitch class, scale name)
+  shift(motif, steps, score, beat)     -> move by scale steps in the key at `beat` (a sequence step, not a
+                                          chromatic transposition; notes outside the scale keep their offset)
+  invert(motif, axis, score, beat)     -> mirror by scale steps around the axis pitch
+  retrograde(motif); augment(motif, factor) (factor 0.5 = diminution)
+  sequence(motif, steps, score, beat)  -> the motif repeated, copy k shifted by steps[k] scale steps
+  critique(part, score)                -> [(level, message)] statistics and suggestions for a melody
+"""
+from fractions import Fraction
+import re
+from . import theory as th
+
+_FLAT_MAJOR = {"F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"}
+_FLAT_MINOR = {"D", "G", "C", "F", "Bb", "Eb", "Ab"}
+
+
+def parse(text):
+    out = []
+    for tok in text.split():
+        if tok == "|":
+            continue
+        ps, ds = tok.split(":")[:2]
+        d = float(Fraction(ds))
+        if ps.lower() == "r":
+            out.append((None, d))
+        else:
+            out.append((max(th.midi(p) for p in ps.split("+")), d))
+    return out
+
+
+def key_at(score, beat):
+    k = [s for b, s in score.key_pts if b <= beat + 1e-9][-1]
+    tonic, _, scale = k.partition(" ")
+    scale = scale.strip().replace(" ", "_") or "major"
+    if scale not in th.SCALES:
+        raise ValueError(f"key {k!r}: unknown scale {scale!r} (known: {', '.join(th.SCALES)})")
+    return th.pc_of(tonic), scale
+
+
+def _flats(score, beat):
+    k = [s for b, s in score.key_pts if b <= beat + 1e-9][-1]
+    tonic, _, scale = k.partition(" ")
+    return "b" in tonic[1:] or (tonic in _FLAT_MAJOR and scale.strip() == "major") or \
+        (tonic in _FLAT_MINOR and scale.strip() in ("minor", "harmonic_minor", "melodic_minor", "dorian"))
+
+
+def spell(p, score, beat=0.0):
+    """Note name in the key at `beat`: scale notes with the key's accidentals (flats in flat keys); a note outside
+    the scale as a raised degree (sharp) when only the note a semitone below is in the scale (C# in D minor), as a
+    lowered one when only the note above is; when both are, the borrowed degrees b2, b3, b6, b7 are flats (Eb in
+    C major) and the rest sharps (F# in C major)."""
+    t, name = key_at(score, beat)
+    pcs = {(t + i) % 12 for i in th.SCALES[name]}
+    if p % 12 in pcs:
+        return th.name(p, flats=_flats(score, beat))
+    below, above = (p - 1) % 12 in pcs, (p + 1) % 12 in pcs
+    if below and above:                 # both readings possible: borrowed b2 b3 b6 b7 as flats, #4 and others sharp
+        return th.name(p, flats=(p - t) % 12 in (1, 3, 8, 10))
+    return th.name(p, flats=not below)
+
+
+def _deg(p, tonic, sc):
+    """MIDI pitch -> (diatonic index, chromatic offset above that scale note)."""
+    rel = p - tonic
+    octv, r = divmod(rel, 12)
+    i = max(j for j, s in enumerate(sc) if s <= r)
+    return octv * len(sc) + i, r - sc[i]
+
+
+def _pitch(D, off, tonic, sc):
+    octv, i = divmod(D, len(sc))
+    return tonic + 12 * octv + sc[i] + off
+
+
+def shift(motif, steps, score, beat=0.0):
+    t, name = key_at(score, beat); sc = th.SCALES[name]
+    out = []
+    for p, d in motif:
+        if p is None:
+            out.append((None, d)); continue
+        D, off = _deg(p, t, sc)
+        out.append((_pitch(D + steps, off, t, sc), d))
+    return out
+
+
+def invert(motif, axis, score, beat=0.0):
+    t, name = key_at(score, beat); sc = th.SCALES[name]
+    A, _ = _deg(th.midi(axis), t, sc)
+    out = []
+    for p, d in motif:
+        if p is None:
+            out.append((None, d)); continue
+        D, off = _deg(p, t, sc)
+        out.append((_pitch(2 * A - D, off, t, sc), d))
+    return out
+
+
+def retrograde(motif):
+    return list(reversed(motif))
+
+
+def augment(motif, factor):
+    return [(p, d * factor) for p, d in motif]
+
+
+def sequence(motif, steps, score, beat=0.0):
+    out = []
+    for s in steps:
+        out += shift(motif, s, score, beat)
+    return out
+
+
+def _dur_text(d):
+    f = Fraction(d).limit_denominator(96)
+    if f.denominator in (1, 2, 4, 8, 16):
+        s = f"{float(f):g}"
+        return s[1:] if s.startswith("0.") else s
+    return f"{f.numerator}/{f.denominator}"
+
+
+def to_text(motif, score, beat0=0.0):
+    """Note text for Part.line(beat0, text): bar lines where the score's meter puts them; notes crossing a bar
+    line are split and tied. Pitch names follow the key (flats in flat keys)."""
+    b = Fraction(beat0).limit_denominator(960)
+    bar = Fraction(0)
+    while bar + Fraction(score.bar_len(float(bar))).limit_denominator(960) <= b:
+        bar += Fraction(score.bar_len(float(bar))).limit_denominator(960)
+    nxt = bar + Fraction(score.bar_len(float(bar))).limit_denominator(960)
+    toks = []
+    for p, d in motif:
+        d = Fraction(d).limit_denominator(960)
+        while d > 0:
+            take = min(d, nxt - b)
+            more = d - take > 0
+            if p is None:
+                toks.append(f"r:{_dur_text(take)}")
+            else:
+                toks.append(f"{spell(p, score, float(b))}:{_dur_text(take)}" + (":~" if more else ""))
+            b += take; d -= take
+            if b >= nxt:
+                toks.append("|")
+                nxt = b + Fraction(score.bar_len(float(b))).limit_denominator(960)
+    if toks and toks[-1] == "|":
+        toks.pop()
+    return " ".join(toks)
+
+
+# ---------------------------------------------------------------- critique
+
+def _line(part):
+    """The part's top line: one note per onset (highest of simultaneous notes), sorted by time."""
+    by = {}
+    for n in part.notes:
+        k = round(n.beat, 4)
+        if k not in by or n.pitch > by[k].pitch:
+            by[k] = n
+    return [by[k] for k in sorted(by)]
+
+
+def critique(part, score):
+    """Statistics and suggestions for a melody line, from common melody-writing guidance: range, steps against
+    leaps, recovery after large leaps (step back the other way), a single high point, repeated notes, rhythm
+    variety, recurring figures (what makes a tune memorable) and where phrases end. Info lines are numbers to
+    judge; warnings flag a likely weakness, not an error."""
+    ns = _line(part)
+    out = []
+    if len(ns) < 8:
+        return out
+    name = part.name
+    ps = [n.pitch for n in ns]
+    iv = [b - a for a, b in zip(ps, ps[1:])]
+    nm = lambda p: spell(p, score, ns[0].beat)
+    span = max(ps) - min(ps)
+    steps = sum(1 for i in iv if 0 < abs(i) <= 2) / len(iv)
+    leaps = sum(1 for i in iv if abs(i) >= 5) / len(iv)
+    rep = sum(1 for i in iv if i == 0) / len(iv)
+    out.append(("info", f"{name} melody: {len(ns)} notes, range {nm(min(ps))}-{nm(max(ps))} ({span} semitones), "
+                        f"steps {steps:.0%}, leaps of a 4th or more {leaps:.0%}, repeated notes {rep:.0%}"))
+    if span > 19:
+        out.append(("warn", f"{name}: range {span} semitones, wider than an octave and a fifth: hard to sing, "
+                            f"and it loses a clear register"))
+    if span < 5:
+        out.append(("warn", f"{name}: range only {span} semitones: the line hardly moves"))
+    if steps < 0.3 and len(iv) >= 12:
+        out.append(("warn", f"{name}: only {steps:.0%} of moves are steps: an angular line; most memorable "
+                            f"melodies move mainly by step and use leaps as events"))
+    # large leaps (a fifth or more) and whether the next move turns back (by step or small skip)
+    big = [k for k, i in enumerate(iv) if abs(i) >= 7 and k + 1 < len(iv)]
+    if big:
+        back = [k for k in big if iv[k + 1] * iv[k] < 0 and abs(iv[k + 1]) <= 4]
+        msg = f"{name}: {len(big)} leaps of a fifth or more, {len(back)} followed by a move back the other way"
+        if len(big) >= 2 and len(back) < len(big) / 2:
+            out.append(("warn", msg + ": after a large leap the line usually turns back by step, which makes the "
+                                      "leap sound intended; unrecovered leaps: "
+                        + ", ".join(f"{nm(ps[k])}->{nm(ps[k + 1])}@{ns[k + 1].beat:g}" for k in big if k not in back)[:200]))
+        else:
+            out.append(("info", msg))
+    # high point
+    top = max(ps)
+    at = [n.beat for n in ns if n.pitch == top]
+    groups = 1 + sum(1 for a, b in zip(at, at[1:]) if b - a > 4)
+    total = max(n.beat + n.dur for n in ns) - ns[0].beat
+    pos = (at[0] - ns[0].beat) / total if total > 0 else 0
+    out.append(("info", f"{name}: highest note {nm(top)} reached in {groups} place(s), first at "
+                        f"{pos:.0%} of the line"))
+    if groups >= 3:
+        out.append(("warn", f"{name}: the highest note {nm(top)} comes back in {groups} places: one peak, placed "
+                            f"late (around two thirds of the way), gives the line an arc"))
+    # repeated notes
+    run, best = 1, 1
+    for i in iv:
+        run = run + 1 if i == 0 else 1; best = max(best, run)
+    if best >= 6:
+        out.append(("warn", f"{name}: {best} repeated notes in a row: fine for a chant or a rhythmic hook, "
+                            f"otherwise the line stalls"))
+    # rhythm variety
+    durs = {round(n.dur, 3) for n in ns}
+    if len(durs) == 1 and len(ns) >= 16:
+        out.append(("warn", f"{name}: every note lasts {ns[0].dur:g} beats: vary the rhythm (long notes at "
+                            f"phrase ends, shorter ones as pickups)"))
+    # recurring figures: the same 4-note shape (intervals and rhythm) at two or more places
+    shapes = {}
+    for k in range(len(ns) - 3):
+        key = (tuple(iv[k:k + 3]), tuple(round(n.dur, 3) for n in ns[k:k + 4]))
+        shapes.setdefault(key, []).append(ns[k].beat)
+    rec = {k: v for k, v in shapes.items() if len(v) >= 2 and v[-1] - v[0] >= 2}
+    # also transposed repeats (rhythm and contour directions equal)
+    contour = {}
+    for k in range(len(ns) - 3):
+        key = (tuple((i > 0) - (i < 0) for i in iv[k:k + 3]), tuple(round(n.dur, 3) for n in ns[k:k + 4]))
+        contour.setdefault(key, []).append(ns[k].beat)
+    rec_c = {k: v for k, v in contour.items() if len(v) >= 2 and v[-1] - v[0] >= 2}
+    out.append(("info", f"{name}: {len(rec)} 4-note figures recur exactly, {len(rec_c)} recur in shape and rhythm "
+                        f"(possibly at another pitch)"))
+    if not rec_c and len(ns) >= 24:
+        out.append(("warn", f"{name}: no 4-note figure comes back, even at another pitch: a melody without "
+                            f"recurring figures is hard to remember; repeat or sequence a motif"))
+    # phrase ends: notes followed by a rest of a beat or more, long notes (>= 2 beats), and the last note
+    t, scale = key_at(score, ns[-1].beat)
+    stable = {(t + th.SCALES[scale][i]) % 12 for i in (0, 2, 4) if i < len(th.SCALES[scale])}
+    ends = [k for k in range(len(ns)) if k == len(ns) - 1 or ns[k].dur >= 2
+            or ns[k + 1].beat - (ns[k].beat + ns[k].dur) >= 1]
+    on_stable = [k for k in ends if ps[k] % 12 in stable]
+    last_ok = ps[-1] % 12 == t
+    out.append(("info", f"{name}: {len(ends)} phrase ends (long notes or before rests), {len(on_stable)} on scale "
+                        f"degrees 1, 3 or 5; the last note {nm(ps[-1])} is "
+                        + ("the tonic" if last_ok else f"not the tonic ({spell(t + 60, score, ns[-1].beat)[:-1]})")))
+    return out

@@ -1,0 +1,58 @@
+"""compose.melody: diatonic transformations, note text with bar lines, critique."""
+from musicears.compose import Score, melody as ml
+from musicears.compose import theory as th
+
+
+def sc(key="C major", meter=(4, 4)):
+    return Score("t", bpm=100, meter=meter, key=key, seed=1)
+
+
+def names(m):
+    return [None if p is None else th.name(p, flats=True) for p, _ in m]
+
+
+def test_parse_and_shift_by_scale_steps():
+    m = ml.parse("C4:1 D4:1 | E4:2")
+    assert m == [(60, 1.0), (62, 1.0), (64, 2.0)]
+    assert names(ml.shift(m, 2, sc())) == ["E4", "F4", "G4"]                 # diatonic, not +4 semitones
+    assert names(ml.shift(m, -1, sc())) == ["B3", "C4", "D4"]
+    assert names(ml.shift(ml.parse("D5:1 F5:1 A5:1"), 1, sc("D minor"))) == ["E5", "G5", "Bb5"]
+    assert names(ml.shift(ml.parse("A4:1 C5:1"), 1, sc("A minyo"))) == ["C5", "D5"]   # pentatonic steps
+
+
+def test_invert_retrograde_augment_sequence():
+    m = ml.parse("E4:1 F4:1 G4:2")
+    assert names(ml.invert(m, "E4", sc())) == ["E4", "D4", "C4"]
+    assert names(ml.retrograde(m)) == ["G4", "F4", "E4"]
+    assert [d for _, d in ml.augment(m, 2)] == [2, 2, 4]
+    seq = ml.sequence(ml.parse("G4:1 F4:1"), [0, -1, -2], sc())
+    assert names(seq) == ["G4", "F4", "F4", "E4", "E4", "D4"]
+
+
+def test_to_text_bar_lines_and_ties():
+    s = sc()
+    txt = ml.to_text(ml.parse("C4:3 D4:2 E4:3"), s, 0)
+    assert txt == "C4:3 D4:1:~ | D4:1 E4:3"
+    p = s.part("x", "flute")
+    end = p.line(0, txt)                      # the text is valid for Part.line, including bar checks
+    assert end == 8 and [n.dur for n in p.notes] == [3, 2, 3]
+    s3 = sc(meter=(3, 4))
+    assert ml.to_text(ml.parse("C4:1 r:2 D4:1.5 E4:1/3 F4:2/3 G4:.5"), s3, 0) == "C4:1 r:2 | D4:1.5 E4:1/3 F4:2/3 G4:.5"
+    assert ml.to_text(ml.parse("Bb4:4"), sc("F major"), 0) == "Bb4:4"     # flats in flat keys
+    assert ml.spell(61, sc("D minor")) == "C#4"                             # raised leading tone, not Db
+    assert ml.spell(70, sc("D minor")) == "Bb4" and ml.spell(66, sc("C major")) == "F#4"
+    assert ml.spell(63, sc("C major")) == "Eb4"                             # lowered degree (E is in the scale)
+
+
+def test_critique_flags_weak_lines_and_passes_a_good_one():
+    s = sc()
+    flat = s.part("flat", "flute", role="melody")
+    flat.line(0, " | ".join(["C5:1 C5:1 C5:1 C5:1"] * 8))
+    msgs = " ".join(m for _, m in ml.critique(flat, s))
+    assert "range only 0" in msgs and "repeated notes in a row" in msgs and "every note lasts 1" in msgs
+    good = s.part("good", "flute", role="melody")
+    good.line(0, "E5:1 G5:.5 F5:.5 E5:1 D5:1 | C5:2 G4:2 | E5:1 G5:.5 F5:.5 E5:1 D5:1 | E5:4 |"
+                 " A5:1 C6:.5 B5:.5 A5:1 G5:1 | F5:2 D5:2 | E5:1 G5:.5 F5:.5 D5:1 B4:1 | C5:4")
+    out = ml.critique(good, s)
+    assert not [m for lvl, m in out if lvl == "warn"], out
+    assert any("the tonic" in m for _, m in out)

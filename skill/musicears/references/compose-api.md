@@ -87,6 +87,20 @@ pt.taiko(part, beat0, bars, style="matsuri")   # matsuri dodon; on the "taiko" i
 Patterns are starting points. Complex music needs written-out lines on top: counter-melodies, inner-voice
 motion, call and response, rhythmic variation between sections.
 
+## melody
+
+```python
+from musicears.compose import melody as ml
+m = ml.parse("D5:1 E5:.5 F5:.5 A5:2")             # motif: [(midi or None for a rest, beats)]
+ml.shift(m, steps, s, beat); ml.invert(m, "A5", s, beat); ml.retrograde(m); ml.augment(m, 2)
+ml.sequence(m, [0, -1, -2], s, beat)                # copies shifted by scale steps in the key at `beat`
+part.line(beat0, ml.to_text(motif, s, beat0))       # bar lines and ties placed from the meter map
+ml.spell(pitch, s, beat); ml.key_at(s, beat); ml.critique(part, s)
+```
+
+Steps are scale steps in the key (`Score(key="D minor")`, `s.key(beat, "A minyo")`), so a sequence stays in the
+mode; notes outside the scale keep their offset. How to use these: references/melody.md.
+
 ## Instruments
 
 Keyboards: piano, bright piano, electric piano/rhodes, wurlitzer, harpsichord, clavinet, celesta, organ,

@@ -6,7 +6,7 @@ reference score. Read this once per session before analysing music.
 
 Contents: 1 Tempo and meter · 2 Key and scale · 3 Chords · 4 Notes and instrument classes · 5 Instruments ·
 6 Repetition and form · 7 Reading images · 8 Answering the user · 9 Measured accuracy · 10 Performance ·
-11 Production · 12 Stems, voice, sung melody and lyrics
+11 Production · 12a Melody as note text · 12 Stems, voice, sung melody and lyrics
 
 ## 1 Tempo and meter (Beat This!)
 
@@ -222,6 +222,20 @@ milliseconds; differences under about 10 ms mean nothing.
 Not measured on purpose: reverberation time. Decay-based estimates measured the instruments' own release instead
 of the room (a dry mix read longer than a reverberant one). Judge space from images (tails after notes) and say
 it is a judgement.
+
+## 12a Melody as note text (`musicears.melody_text`)
+
+Writes a recording's melody bar by bar in the composing notation. Source: the sung notes when the report found a
+voice, otherwise the top line of one transcription class (the class that is on top while others sound below it),
+with notes more than an octave below the line's upper register dropped as accompaniment showing through.
+- On a General MIDI render of a known score, 7 of 8 bars came back exactly (pitches and durations); the eighth
+  lost one note the transcription missed. On the same score rendered with sampled strings, the transcription
+  missed many violin notes: those bars come back with rests, and where nearly all melody notes were missing the
+  harp's notes showed through. So rests in the output can be missed notes: look at an image of those bars.
+- Durations are quantised to a quarter beat, or a third where a beat's onsets fit triplets; sung lines with
+  ornaments give values like 5/6. Read them as approximate rhythm.
+- The bar grid follows the tracked downbeats: if the report's METER line shows half or double bars, pass
+  `--meter`; the key is the report's first estimate (written conventionally, Eb not D#) unless `--key` is given.
 
 ## 12 Stems, voice, sung melody and lyrics (STEMS section, and Voice / Lyrics rows in BARS)
 
