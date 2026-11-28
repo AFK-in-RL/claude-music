@@ -46,6 +46,10 @@ class Part:
     swing: float | None = None   # eighth-note swing ratio for this part (0.5 straight, 0.67 triplet swing)
     humanize_ms: float = 6.0
     humanize_vel: float = 4.0
+    mix_with: str | None = None  # share this other part's mix gain, solved on both together (a passage split off
+                                 # to its own part, e.g. a legato trio, leaves the balance as it was)
+    legato: float = 0.0          # seconds a note overlaps the next one it is connected to (one-note parts):
+                                 # slurred playing; 0 = each note ends at its sounding length (Note.sound)
     score: object = None
 
     # ---- writing

@@ -50,10 +50,22 @@ def mix(score, stems, sr, reverb_wet=0.9):
     gains, report = {}, []
     for k, y in stems.items():
         p = parts[k]
+        if getattr(p, "mix_with", None):
+            continue
         target = p.level if p.level is not None else ROLE_LU.get(p.role, -8.0)
-        lk = loudness(y, sr)
+        # parts that take this part's gain (mix_with) are measured together with it: the same audio as the
+        # unsplit track, so splitting a passage off to another part leaves every gain as it was
+        group = [y] + [stems[j] for j in stems if getattr(parts[j], "mix_with", None) == k]
+        lk = loudness(sum(group) if len(group) > 1 else y, sr)
         gains[k] = (ref + target) - lk if np.isfinite(lk) else 0.0
         report.append((k, p.role, target, gains[k]))
+    for k in stems:                     # parts that share another part's gain (Part.mix_with)
+        other = getattr(parts[k], "mix_with", None)
+        if other:
+            if other not in gains:
+                raise ValueError(f"{k}: mix_with {other!r} is not a rendered part")
+            gains[k] = gains[other]
+            report.append((k, parts[k].role, float("nan"), gains[k]))
     n = len(next(iter(stems.values())))
     dry = np.zeros((n, 2)); send = np.zeros((n, 2))
     for k, y in stems.items():

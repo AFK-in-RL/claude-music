@@ -75,3 +75,47 @@ def test_checks_can_fire():
     lv = [lvl for lvl, _ in check(s)]
     msgs = " ".join(m for _, m in check(s))
     assert "error" in lv and "overlapping" in msgs and "outside practical range" in msgs
+
+
+def test_legato_holds_connected_notes_into_the_next():
+    """Part.legato: a connected note (next one within 1/16 beat, another pitch) is held into the next by the
+    overlap; a note before a rest and a repeated note keep their sounding length."""
+    from musicears.compose.render import events
+    s = Score("l", bpm=120, seed=1)
+    p = s.part("hn", "horn", role="melody")
+    p.line(0, "C4:1 D4:1 E4:1 E4:.5 r:.5")
+    p.humanize_ms = 0
+    def offs():
+        ev, _ = events(s, p)
+        on = [e[0] / SR for e in ev if e[2] == "on"]; off = [e[0] / SR for e in ev if e[2] == "off"]
+        return on, sorted(off)
+    on, off = offs()
+    assert all(b < a2 for b, a2 in zip(off, on[1:]))                     # no legato: each ends before the next
+    p.legato = 0.08
+    on, off = offs()
+    assert off[0] == pytest.approx(on[1] + 0.08, abs=1e-3) and off[1] == pytest.approx(on[2] + 0.08, abs=1e-3)
+    assert off[2] < on[3]                                                # E4 -> E4: repeated, re-struck
+    assert off[3] == pytest.approx(s.sec(3 + 0.5 * 0.95), abs=1e-3)      # before the rest: sounding length
+
+
+def test_mix_with_shares_the_gain_of_another_part():
+    from musicears.compose.mix import mix
+    s = Score("m", bpm=120, seed=1)
+    a = s.part("tune", "trumpet", role="melody"); a.line(0, "C5:4")
+    b = s.part("loud", "horn", role="harmony"); b.line(0, "C4:4")
+    c = s.part("soft", "horn", role="harmony"); c.line(0, "E4:4")
+    c.mix_with = "loud"
+    n = 3 * SR
+    t = np.arange(n) / SR
+    stems = {"tune": np.c_[np.sin(t * 2000), np.sin(t * 2000)].astype(np.float32) * 0.3,
+             "loud": np.c_[np.sin(t * 900), np.sin(t * 900)].astype(np.float32) * 0.3,
+             "soft": np.c_[np.sin(t * 1300), np.sin(t * 1300)].astype(np.float32) * 0.03}
+    _, gains, report, _ = mix(s, stems, SR)
+    assert gains["soft"] == gains["loud"]                 # 20 dB softer stem, same gain: stays 20 dB softer
+    assert [k for k, *_ in report][-1] == "soft"
+    # the shared gain is the one the unsplit track would get: loud and soft summed in one part
+    s2 = Score("m", bpm=120, seed=1)
+    s2.part("tune", "trumpet", role="melody").line(0, "C5:4")
+    s2.part("loud", "horn", role="harmony").line(0, "C4:4")
+    _, g2, _, _ = mix(s2, {"tune": stems["tune"], "loud": stems["loud"] + stems["soft"]}, SR)
+    assert abs(g2["loud"] - gains["loud"]) < 1e-6

@@ -108,10 +108,62 @@ BEST = {
 }
 
 
+# level of each performance patch at these CC1 values, dB against the sustain patch it replaces (velocity 100,
+# dev/perf_cc1_map.py); sfz turns a written dynamic into the CC1 giving the gain path's level below the top
+PERF_CC1_POINTS = (0, 16, 32, 48, 64, 80, 96, 112, 127)
+PERF_CC1_LEVELS = {
+    "1st-violin-SOLO-PERF.sfz": [-36.0, -31.7, -27.4, -23.2, -18.9, -14.6, -10.3, -6.0, -2.0],
+    "viola-SOLO-PERF.sfz": [-35.8, -31.5, -27.3, -23.0, -18.7, -14.5, -10.2, -5.9, -1.9],
+    "cello-SOLO-PERF.sfz": [-36.0, -31.7, -27.4, -23.2, -18.9, -14.6, -10.3, -6.0, -2.0],
+    "bass-SOLO-PERF.sfz": [-38.0, -33.7, -29.5, -25.1, -20.9, -16.6, -12.3, -8.0, -4.0],
+    "1st-violin-SEC-PERF.sfz": [-35.0, -30.7, -26.4, -22.2, -18.0, -13.7, -9.5, -5.3, -1.3],
+    "2nd-violin-SEC-PERF.sfz": [-32.9, -28.8, -24.5, -20.3, -16.1, -11.9, -7.7, -3.5, 0.4],
+    "viola-SEC-PERF.sfz": [-35.6, -31.3, -27.0, -22.7, -18.4, -14.1, -9.8, -5.5, -1.5],
+    "cello-SEC-PERF.sfz": [-35.9, -31.6, -27.3, -23.1, -18.9, -14.6, -10.3, -6.1, -2.1],
+    "bass-SEC-PERF.sfz": [-33.9, -29.6, -25.3, -21.0, -16.8, -12.6, -8.3, -4.0, -0.0],
+    "all-strings-SEC-PERF.sfz": [-36.7, -32.2, -27.6, -23.2, -18.8, -15.2, -10.8, -6.3, -2.1],
+    "flute-SOLO-PERF.sfz": [-31.8, -28.2, -24.5, -20.9, -17.2, -13.6, -10.0, -6.3, -2.9],
+    "piccolo-SOLO-PERF.sfz": [-31.0, -27.3, -23.6, -19.9, -16.2, -12.5, -8.9, -5.2, -1.8],
+    "oboe-SOLO-PERF.sfz": [-30.9, -27.2, -23.6, -19.9, -16.3, -12.6, -9.0, -5.3, -1.9],
+    "english-horn-SOLO-PERF.sfz": [-31.0, -27.4, -23.8, -20.2, -16.6, -13.0, -9.3, -5.7, -2.3],
+    "clarinet-SOLO-PERF.sfz": [-20.7, -17.1, -13.4, -9.8, -6.1, -2.5, 1.2, 4.8, 8.3],
+    "bassoon-SOLO-PERF.sfz": [-29.2, -25.6, -21.9, -18.3, -14.6, -11.0, -7.3, -3.7, -0.3],
+    "trumpet-SOLO-PERF.sfz": [-26.9, -23.9, -20.8, -19.6, -18.2, -15.9, -12.1, -7.4, -3.0],
+    "trombone-SOLO-PERF.sfz": [-26.0, -23.0, -20.0, -18.4, -17.0, -15.5, -13.6, -10.8, -7.2],
+    "tuba-SOLO-PERF.sfz": [-28.0, -25.0, -22.0, -18.9, -15.9, -12.9, -9.9, -6.8, -4.0],
+    "french-horn-SOLO-PERF.sfz": [-19.9, -16.9, -13.9, -12.8, -11.3, -9.4, -10.3, -11.2, -5.7],
+    "all-brass-SEC-PERF.sfz": [-28.3, -25.3, -22.3, -21.0, -19.6, -17.5, -13.9, -9.4, -4.9],
+    "bass-trombone-SOLO-PERF.sfz": [-29.0, -25.5, -22.0, -18.4, -14.9, -11.4, -7.9, -4.4, -1.0],
+    "trumpet-SEC-PERF.sfz": [-29.5, -26.4, -23.4, -21.6, -19.3, -16.1, -12.2, -7.8, -3.8],
+    "french-horn-SEC-PERF.sfz": [-23.3, -20.3, -17.3, -15.1, -12.8, -10.2, -7.2, -3.9, -0.6],
+    "trombone-SEC-PERF.sfz": [-30.6, -27.6, -24.5, -23.0, -20.6, -17.2, -12.8, -8.1, -3.9],
+    "flute-SEC-PERF.sfz": [-32.0, -28.2, -24.5, -20.7, -17.1, -13.4, -9.8, -6.1, -2.7],
+    "clarinet-SEC-PERF.sfz": [-33.0, -29.4, -25.8, -22.1, -18.5, -14.9, -11.3, -7.7, -4.3],
+    "choir-MIXED-PERF.sfz": [-25.6, -22.6, -19.6, -16.6, -13.5, -10.5, -7.5, -4.5, -1.6],
+}
+
+
+# lowest velocity at which each performance patch speaks about as fast as it can (dev/perf_velocity.py: attack
+# within max(100 ms, 1.3 x its attack at velocity 127)); the 'perf' sound set raises softer notes to it
+PERF_FAST_VEL = {
+    "1st-violin-SOLO-PERF.sfz": 60, "viola-SOLO-PERF.sfz": 64, "cello-SOLO-PERF.sfz": 60, "bass-SOLO-PERF.sfz": 56,
+    "1st-violin-SEC-PERF.sfz": 110, "2nd-violin-SEC-PERF.sfz": 80, "viola-SEC-PERF.sfz": 30, "cello-SEC-PERF.sfz": 80,
+    "bass-SEC-PERF.sfz": 90, "all-strings-SEC-PERF.sfz": 100, "flute-SOLO-PERF.sfz": 90, "piccolo-SOLO-PERF.sfz": 60,
+    "oboe-SOLO-PERF.sfz": 64, "english-horn-SOLO-PERF.sfz": 90, "clarinet-SOLO-PERF.sfz": 60,
+    "bassoon-SOLO-PERF.sfz": 60, "trumpet-SOLO-PERF.sfz": 60, "trombone-SOLO-PERF.sfz": 80, "tuba-SOLO-PERF.sfz": 68,
+    "french-horn-SOLO-PERF.sfz": 60, "all-brass-SEC-PERF.sfz": 60, "bass-trombone-SOLO-PERF.sfz": 100,
+    "trumpet-SEC-PERF.sfz": 60, "french-horn-SEC-PERF.sfz": 60, "trombone-SEC-PERF.sfz": 60, "flute-SEC-PERF.sfz": 90,
+    "clarinet-SEC-PERF.sfz": 68, "choir-MIXED-PERF.sfz": 56,
+}
+
+
 def source(name, sound="best"):
     """{"kind", "path", "transpose", "lo", "hi"[, "bank", "program"]} for this instrument in the given sound
-    set, or None for the General MIDI SoundFont."""
-    if sound != "best" or name not in BEST:
+    set, or None for the General MIDI SoundFont. Sound sets: "best", and "perf": the same, except that Virtual
+    Playing Orchestra sustain patches are replaced by their performance (PERF) versions where one exists:
+    sustain and staccato samples in one patch, velocity sets the attack, the mod wheel the dynamics
+    (expression "cc1"; brass sections also brighten with it). Measured with dev/probe_perf.py."""
+    if sound not in ("best", "perf") or name not in BEST:
         return None
     e = BEST[name]
     p = os.path.join(SOUNDS, e[1])
@@ -122,4 +174,14 @@ def source(name, sound="best"):
     if "short" in out:
         sp = os.path.join(SOUNDS, out["short"][0])
         out["short"] = (sp, out["short"][1]) if os.path.exists(sp) else None
+    if sound == "perf" and "Virtual-Playing-Orchestra3" in p and p.endswith("-sustain.sfz"):
+        pp = p[:-len("-sustain.sfz")] + "-PERF.sfz"
+        if os.path.exists(pp):
+            # amp_veltrack 100: the patches ship with 60, which squeezes velocity 60 to -5.5 dB against 127
+            # (-10 to -15 dB in the sustain patches), so a soft trio came out 5 LU louder than written
+            # (.scratch probe, 2026-11); floor capped at 80: string sections stay near 240 ms at 80 anyway
+            out.update({"path": pp, "short": None, "expression": "cc1", "rewrite": {"amp_veltrack": 100},
+                        "vel_floor": min(80, PERF_FAST_VEL.get(os.path.basename(pp), 64))})
+            if os.path.basename(pp) in PERF_CC1_LEVELS:
+                out["cc1_curve"] = (PERF_CC1_POINTS, PERF_CC1_LEVELS[os.path.basename(pp)])
     return out

@@ -37,12 +37,21 @@ def events(score, part):
             raise ValueError(f"{part.name}: scoops/falls need a monophonic instrument (pitch bend affects every note)")
         bend_range = int(min(12, max(2, np.ceil(max(max(abs(n.scoop), abs(n.fall)) for n in bends)))))
         ev.append((0, 1, "bendrange", bend_range, 0))
+    # legato: in a one-note part a note followed by the next within 1/16 beat of its written end is held into
+    # the next one by part.legato seconds, so the line does not dip while the next note speaks (connected
+    # notes of a horn tune dipped a median 9 dB with the sustain patches, 4.9 dB with the performance ones)
+    nxt = {}
+    if part.legato and part.instrument.mono:
+        ordered = sorted(part.notes, key=lambda n: n.beat)
+        for a, b in zip(ordered, ordered[1:]):
+            if 0 <= b.beat - (a.beat + a.dur) <= 1 / 16 and b.pitch != a.pitch:
+                nxt[id(a)] = b.beat
     for n in part.notes:
         on_b = swing_beat(n.beat, ratio)
-        off_b = swing_beat(n.beat + n.dur * n.sound, ratio)
+        off_b = swing_beat(nxt[id(n)] if id(n) in nxt else n.beat + n.dur * n.sound, ratio)
         jitter = float(np.clip(rng.normal(0, part.humanize_ms / 1000), -2.5 * part.humanize_ms / 1000, 2.5 * part.humanize_ms / 1000))
         t_on = max(0.0, score.sec(on_b) + jitter)
-        t_off = max(t_on + 0.01, score.sec(off_b) + jitter)
+        t_off = max(t_on + 0.01, score.sec(off_b) + jitter + (part.legato if id(n) in nxt else 0.0))
         vel = int(np.clip(round(n.vel + rng.normal(0, part.humanize_vel)), 1, 127))
         s_on, s_off = int(t_on * SR), int(t_off * SR)
         if n.scoop:
@@ -109,10 +118,10 @@ def render(score, sound="GeneralUser-GS.sf2"):
 
 
 def render_sources(score, sound="GeneralUser-GS.sf2"):
-    """sound: a SoundFont file under ext/sounds, or 'best' (the sampled libraries of compose.library where
-    installed, the General MIDI SoundFont otherwise). Returns (stems, sample rate, {part: source used})."""
+    """sound: a SoundFont file under ext/sounds, 'best' (the sampled libraries of compose.library where
+    installed, the General MIDI SoundFont otherwise) or 'perf' (as best, with performance patches; library.source). Returns (stems, sample rate, {part: source used})."""
     from . import library, sfz
-    gm = "GeneralUser-GS.sf2" if sound == "best" else sound
+    gm = "GeneralUser-GS.sf2" if sound in ("best", "perf") else sound
     sf_bytes = open(soundfont(gm), "rb").read()
     total = int((score.sec(score.end) + TAIL_S) * SR)
     stems, used = {}, {}
@@ -122,7 +131,10 @@ def render_sources(score, sound="GeneralUser-GS.sf2"):
         src, y = library.source(p.instrument.name, sound), None
         if src and src["kind"] == "sfz":
             try:
-                y = sfz.render_part_sfz(score, p, total, src["path"], src["transpose"], src["lo"], src["hi"], src.get("silent", ()), src.get("short"), src.get("keymap"))
+                y = sfz.render_part_sfz(score, p, total, src["path"], src["transpose"], src["lo"], src["hi"],
+                                        src.get("silent", ()), src.get("short"), src.get("keymap"),
+                                        src.get("expression", "gain"), src.get("vel_floor"), src.get("rewrite"),
+                                        src.get("cc1_curve"))
                 used[name] = "sfz " + os.path.relpath(src["path"], SOUNDS)
             except sfz.SfzUnsupported as e:
                 used[name] = f"{gm} (instead of {os.path.basename(src['path'])}: {e})"

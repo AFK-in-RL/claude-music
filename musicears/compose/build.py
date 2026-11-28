@@ -1,14 +1,15 @@
 """Build a piece: run its Python score file, check, export MIDI, render stems, mix, write audio.
 
-  python -u -m musicears.compose.build <piece.py> [--sound best|FILE.sf2] [--force]
+  python -u -m musicears.compose.build <piece.py> [--sound best|perf|FILE.sf2] [--force] [--out DIR]
 
 The piece file defines `def score() -> Score`. Outputs go next to it, in <piece stem>.out/ (or --out DIR):
   score.mid, check.txt, stems/<part>.wav (16-bit), mix.wav (24-bit), mix.mp3, mix.txt (gains, loudness and the
-  sound source of every part), sections.txt (per section: the mix loudness and the melody against everything
-  else; see sections.py).
+  sound source of every part), sections.txt (per section: mix loudness, melody parts, loudest other parts and
+  texture notes; see sections.py).
 --sound best (the default) plays each instrument from the sampled libraries in compose/library.py where they
-are installed and suitable, otherwise from the General MIDI SoundFont; --sound FILE.sf2 uses that SoundFont for
-every part. Errors from the static checks stop the build unless --force is given.
+are installed and suitable, otherwise from the General MIDI SoundFont; --sound perf is the same with the
+orchestral performance patches (velocity sets the attack, dynamics go to the instrument; library.source);
+--sound FILE.sf2 uses that SoundFont for every part. Errors from the static checks stop the build unless --force is given.
 """
 import os, re, runpy, sys
 import numpy as np, soundfile as sf
@@ -43,7 +44,8 @@ def build(piece_path, sound="best", force=False, out=None):
     sf.write(os.path.join(out, "mix.wav"), y, sr, subtype="PCM_24")
     write_mp3(os.path.join(out, "mix.mp3"), y, sr)
     rep = [f"{sc.title}: {len(y) / sr:.1f} s, integrated {lufs:.1f} LUFS, peak -1.0 dBFS"]
-    rep += [f"  {k:16s} role {role:8s} target {t:+5.1f} LU vs melody, gain {g:+6.1f} dB | {used[k]}"
+    rep += [f"  {k:16s} role {role:8s} target {t:+5.1f} LU vs melody, gain {g:+6.1f} dB | {used[k]}" if t == t else
+            f"  {k:16s} role {role:8s} gain of {sc.parts[k].mix_with}, gain {g:+6.1f} dB | {used[k]}"
             for k, role, t, g in report]
     open(os.path.join(out, "mix.txt"), "w", encoding="utf-8").write("\n".join(rep) + "\n")
     print("\n".join(rep))

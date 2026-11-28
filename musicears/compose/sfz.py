@@ -48,7 +48,7 @@ def _midi(msgs, end_s, path):
 DELAY_RANDOM = re.compile(rb"\bdelay_random\s*=\s*\S+")
 
 
-def prepared(sfz_path):
+def prepared(sfz_path, rewrite=None):
     """A path sfizz loads and renders correctly. When the SFZ needs either fix below, a rewritten copy is written
     next to it as _musicears_<name> (same folder, so relative sample and #include paths still resolve):
     - ARIA bank defines. Some libraries (Karoryfer's, made for the ARIA/sforzando players) leave variables such
@@ -59,7 +59,9 @@ def prepared(sfz_path):
       delay_random=0.012 in almost every patch, to imitate a player's timing), sfizz_render leaves some voices
       sounding after their note-off: a bass trombone F3 rang on through a 30 s rest until the part's next
       notes. Four notes reproduce it (dev/check_stuck_notes.py); without the opcode it does not happen. The
-      timing randomness is applied anyway by render.events (Part.humanize_ms), so nothing is lost."""
+      timing randomness is applied anyway by render.events (Part.humanize_ms), so nothing is lost.
+    - rewrite: {opcode: value} set wherever the opcode appears (e.g. amp_veltrack=100 for the performance
+      patches, library.source); the copy's name then carries a short hash of the rewrite."""
     import glob
     d = os.path.dirname(os.path.abspath(sfz_path))
     defines = {}
@@ -72,11 +74,17 @@ def prepared(sfz_path):
             break
     src = open(sfz_path, "rb").read()             # bytes: sample paths keep whatever encoding the library used
     delayed = bool(DELAY_RANDOM.search(src))
-    if not defines and not delayed:
+    if not defines and not delayed and not rewrite:
         return sfz_path
-    body = DELAY_RANDOM.sub(b"", src) if delayed else f'#include "{os.path.basename(sfz_path)}"\n'.encode("utf-8")
+    body = DELAY_RANDOM.sub(b"", src) if (delayed or rewrite) else f'#include "{os.path.basename(sfz_path)}"\n'.encode("utf-8")
+    for op, val in sorted((rewrite or {}).items()):
+        body = re.sub(rb"\b" + op.encode() + rb"\s*=\s*\S+", (op + "=" + str(val)).encode(), body)
     data = "".join(f"#define {k} {v}\n" for k, v in defines.items()).encode("utf-8") + body
-    wrapper = os.path.join(d, "_musicears_" + os.path.basename(sfz_path))
+    tag = ""
+    if rewrite:
+        import hashlib
+        tag = hashlib.sha1(repr(sorted(rewrite.items())).encode()).hexdigest()[:8] + "_"
+    wrapper = os.path.join(d, "_musicears_" + tag + os.path.basename(sfz_path))
     if not os.path.exists(wrapper) or open(wrapper, "rb").read() != data:
         with open(wrapper + ".tmp", "wb") as f:
             f.write(data)
@@ -84,8 +92,8 @@ def prepared(sfz_path):
     return wrapper
 
 
-def _render(sfz_path, mid, total):
-    sfz_path = prepared(sfz_path)
+def _render(sfz_path, mid, total, rewrite=None):
+    sfz_path = prepared(sfz_path, rewrite)
     out = mid[:-4] + ".wav"
     r = subprocess.run([sfizz_exe(), "--sfz", sfz_path, "--midi", mid, "--wav", out, "-s", str(SR), "--use-eot"],
                        capture_output=True, text=True, timeout=1800)
@@ -100,13 +108,45 @@ def _render(sfz_path, mid, total):
     return np.ascontiguousarray(y[:, :2])
 
 
-def render_part_sfz(score, part, total, sfz_path, transpose=0, lo=0, hi=127, silent=(), short=None, keymap=None):
+def _cc1_for(value, curve):
+    """(CC1 to send, residual gain dB) for a written dynamic (CC11 value) on a patch with level curve
+    (points, levels dB); without a curve the value is sent as it is."""
+    if not curve:
+        return int(value), 0.0
+    pts, lv = np.asarray(curve[0], float), np.maximum.accumulate(np.asarray(curve[1], float))   # monotone envelope
+    rel = lv - lv[-1]
+    target = 40 * np.log10(max(int(value), 1) / 127.0)
+    if target <= rel[0]:
+        return int(pts[0]), float(target - rel[0])
+    # first point where the envelope reaches the target, interpolated (plateaus resolve to their start)
+    j = int(np.argmax(rel >= target - 1e-9))
+    if j == 0 or rel[j] == rel[j - 1]:
+        return int(round(pts[j])), 0.0
+    c = pts[j - 1] + (target - rel[j - 1]) * (pts[j] - pts[j - 1]) / (rel[j] - rel[j - 1])
+    return int(round(c)), 0.0
+
+
+PERF_CC1_DEFAULT = 127     # CC1 where no dynamics are written: full, as the gain curve (no marking = gain 1); 100 left an unmarked fanfare 3.6 LU quiet
+
+
+def render_part_sfz(score, part, total, sfz_path, transpose=0, lo=0, hi=127, silent=(), short=None, keymap=None,
+                    expression="gain", vel_floor=None, rewrite=None, cc1_curve=None):
     """transpose: semitones added to every key sent (a library mapped at written pitch); lo/hi: the library's
     usable sounding range; silent: keys the library does not play (drum kits). Notes outside the range or on a
     silent key raise SfzUnsupported, so the part falls back to the SoundFont. short: (staccato SFZ, seconds):
     notes sounding no longer than that are played from the staccato patch (offline articulation switching).
     keymap: {score key: library key} for percussion libraries laid out differently from General MIDI; a key it
-    does not list raises SfzUnsupported."""
+    does not list raises SfzUnsupported.
+    expression: "gain" applies the part's dynamics (CC11) as a gain curve after rendering; "cc1" sends them to the
+    instrument as CC1 instead (performance patches whose mod wheel sets the level and, for brass sections,
+    crossfades soft and loud recordings; dev/probe_perf.py), PERF_CC1_DEFAULT when no dynamics are written.
+    vel_floor: velocities below it are raised to it (in performance patches velocity sets the attack: below a
+    patch's fast velocity, library.PERF_FAST_VEL, notes take up to 300-500 ms to speak; scaling every velocity
+    up instead made a soft trio 6 LU louder). Higher velocities are unchanged. rewrite: opcodes to set in the
+    copy sfizz loads (prepared). cc1_curve: (CC1 points, level dB at each) of the patch (library.PERF_CC1_LEVELS);
+    a written dynamic c is sent as the CC1 that puts the patch 40 log10(c/127) dB below its top, the level the
+    gain path gives it (sent raw, the brass patches' steeper top made an unmarked fanfare 2.6 LU louder than
+    with the sustain patches); below the patch's softest point the rest is applied as gain."""
     if keymap:
         miss = sorted({n.pitch for n in part.notes if n.pitch not in keymap})
         if miss:
@@ -140,18 +180,25 @@ def render_part_sfz(score, part, total, sfz_path, transpose=0, lo=0, hi=127, sil
         if kind in ("on", "off") and keymap:
             a = keymap[int(a)]
         if kind == "on":
-            dest.append((t, mido.Message("note_on", note=int(a) + transpose, velocity=int(b))))
+            v = int(b) if not vel_floor else max(int(b), int(vel_floor))
+            dest.append((t, mido.Message("note_on", note=int(a) + transpose, velocity=max(1, min(127, v)))))
         elif kind == "off":
             dest.append((t, mido.Message("note_off", note=int(a) + transpose, velocity=0)))
         elif kind == "bend":
             m = mido.Message("pitchwheel", pitch=int(np.clip(round(a / 2 * 8191), -8192, 8191)))
             long_msgs.append((t, m)); short_msgs.append((t, m))
         elif kind == "cc":
-            if a == 11:
+            if a == 11 and expression == "cc1":
+                m = mido.Message("control_change", control=1, value=_cc1_for(int(b), cc1_curve)[0])
+                long_msgs.append((t, m)); short_msgs.append((t, m)); expr.append((smp, int(b)))
+            elif a == 11:
                 expr.append((smp, int(b)))
             else:
                 m = mido.Message("control_change", control=int(a), value=int(b))
                 long_msgs.append((t, m)); short_msgs.append((t, m))
+    if expression == "cc1" and not any(s0 <= 0 for s0, _ in expr[1:]):
+        m = mido.Message("control_change", control=1, value=_cc1_for(PERF_CC1_DEFAULT, cc1_curve)[0])
+        long_msgs.insert(0, (0.0, m)); short_msgs.insert(0, (0.0, m))
     y = np.zeros((total, 2), np.float32)
     for path, msgs in ((sfz_path, long_msgs), (short[0] if short else None, short_msgs)):
         if path is None or not any(m.type == "note_on" for _, m in msgs):
@@ -160,13 +207,19 @@ def render_part_sfz(score, part, total, sfz_path, transpose=0, lo=0, hi=127, sil
         fd, mid = tempfile.mkstemp(suffix=".mid", dir=d); os.close(fd)
         try:
             _midi(msgs, total / SR, mid)
-            y += _render(path, mid, total)
+            y += _render(path, mid, total, rewrite)
         finally:
             for p in (mid, mid[:-4] + ".wav"):
                 if os.path.exists(p):
                     os.remove(p)
+    if expression == "cc1":           # the instrument applies the dynamics; only what it cannot reach is gain
+        expr.sort(key=lambda e: e[0])
+        g = np.ones(total, np.float32)
+        for (s0, v), (s1, _) in zip(expr, expr[1:] + [(total, None)]):
+            g[min(s0, total):min(s1, total)] = 10 ** (_cc1_for(v, cc1_curve)[1] / 20)
+        return y * g[:, None]
     # expression as a step curve between CC11 events (dyn() writes dense ramps, so steps are small)
-    expr.sort()
+    expr.sort(key=lambda e: e[0])    # stable: a written CC11 at sample 0 overrides the default 127 listed first
     g = np.ones(total, np.float32)
     for (s0, v), (s1, _) in zip(expr, expr[1:] + [(total, None)]):
         g[min(s0, total):min(s1, total)] = (v / 127.0) ** 2

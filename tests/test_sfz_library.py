@@ -92,7 +92,7 @@ def test_short_notes_go_to_the_staccato_patch(monkeypatch):
     s, p = one_part("violins", [(0, 0.5, 74), (0.5, 0.5, 76), (1, 2, 78)])   # two eighths and a half note, 120 BPM
     sent = {}
 
-    def fake_render(path, mid, total):
+    def fake_render(path, mid, total, rewrite=None):
         sent[path] = sorted(m.note for m in mido.MidiFile(mid) if m.type == "note_on")
         return np.zeros((total, 2), np.float32)
     monkeypatch.setattr(sfz, "_render", fake_render)
@@ -125,3 +125,68 @@ def test_library_defaults_and_names():
     src = library.source("xylophone")
     if src is not None:                                 # library installed on this machine
         assert src["transpose"] == -12 and src["lo"] == 0 and src["hi"] == 127
+
+
+def test_cc1_expression_and_velocity_floor(monkeypatch):
+    """Performance patches: dynamics go to the instrument as CC1 (no gain curve afterwards), CC1 100 when none
+    are written, velocities below the floor raised to it and the others unchanged."""
+    import numpy as np
+    s, p = one_part("trumpets", [(0, 1, 70), (1, 1, 72)])
+    p.notes[0].vel, p.notes[1].vel = 1, 100
+    p.humanize_vel = 0
+    sent = {}
+
+    def fake_render(path, mid, total, rewrite=None):
+        msgs = [m for m in mido.MidiFile(mid) if not m.is_meta]
+        sent["cc1"] = [m.value for m in msgs if m.type == "control_change" and m.control == 1]
+        sent["vel"] = [m.velocity for m in msgs if m.type == "note_on"]
+        return np.ones((total, 2), np.float32)
+    monkeypatch.setattr(sfz, "_render", fake_render)
+    y = sfz.render_part_sfz(s, p, 44100, "perf.sfz", expression="cc1", vel_floor=80)
+    assert sent["cc1"] == [sfz.PERF_CC1_DEFAULT] and sent["vel"] == [80, 100] and np.allclose(y, 1.0)
+    p.dyn(0, 2, "p", "f")
+    y = sfz.render_part_sfz(s, p, 44100, "perf.sfz", expression="cc1", vel_floor=80)
+    assert sent["cc1"][0] == 48 and sent["cc1"][-1] == 90 and np.allclose(y, 1.0)    # p -> f as CC1, no gain
+    y = sfz.render_part_sfz(s, p, 44100, "sus.sfz")                                  # default: gain curve
+    assert y[0, 0] < 0.2 and sent["vel"] == [1, 100]
+
+
+def test_perf_sound_set_uses_performance_patches():
+    a, b = library.source("trumpets", "best"), library.source("trumpets", "perf")
+    if a is None:
+        pytest.skip("sound libraries not installed")
+    assert a["path"].endswith("trumpet-SEC-sustain.sfz") and a.get("expression", "gain") == "gain"
+    assert b["path"].endswith("trumpet-SEC-PERF.sfz") and b["expression"] == "cc1" and b["short"] is None
+    assert b["vel_floor"] == min(80, library.PERF_FAST_VEL["trumpet-SEC-PERF.sfz"])
+    assert b["rewrite"] == {"amp_veltrack": 100}
+    assert library.source("violins", "perf")["vel_floor"] == 80                      # capped (fast at 110)
+    assert library.source("piano", "perf") == library.source("piano", "best")        # no PERF version: unchanged
+
+
+def test_prepared_rewrites_opcodes(tmp_path):
+    d = tmp_path / "Brass"; d.mkdir()
+    src = b"<group>\namp_veltrack=60 ampeg_release=0.6\n<region> sample=a.wav\n<group> amp_veltrack = 40\n"
+    (d / "p.sfz").write_bytes(src)
+    w = sfz.prepared(str(d / "p.sfz"), {"amp_veltrack": 100})
+    out = open(w, "rb").read()
+    assert out.count(b"amp_veltrack=100") == 2 and b"amp_veltrack=60" not in out and b"ampeg_release=0.6" in out
+    assert os.path.basename(w).startswith("_musicears_") and w != sfz.prepared(str(d / "p.sfz"))   # own copy
+
+
+def test_cc1_curve_reproduces_the_gain_paths_levels():
+    """A written dynamic becomes the CC1 that puts the patch as far below its top as the gain path would
+    (40 log10(c/127) dB), on the patch's measured curve; out of range at the bottom the rest is gain."""
+    import numpy as np
+    pts = (0, 16, 32, 48, 64, 80, 96, 112, 127)
+    lv = [-28.0, -25.0, -22.0, -19.0, -16.0, -13.0, -10.0, -7.0, -4.0]               # 3 dB per 16 steps
+    assert sfz._cc1_for(127, (pts, lv)) == (127, 0.0)
+    c, g = sfz._cc1_for(90, (pts, lv))                                               # f: -6.0 dB below the top
+    rel = np.interp(c, pts, np.array(lv) - lv[-1])
+    assert g == 0.0 and abs(rel - 40 * np.log10(90 / 127)) < 0.25
+    c, g = sfz._cc1_for(20, (pts, lv))                                               # -32 dB: below the -24 dB range
+    assert c == 0 and abs(g - (40 * np.log10(20 / 127) + 24)) < 1e-6
+    dip = [-20.0, -17.0, -14.0, -13.0, -11.0, -9.0, -10.0, -11.0, -6.0]                # a crossfade dip (solo horn)
+    c, _ = sfz._cc1_for(104, (pts, dip))                                             # -3.5 dB below the top
+    assert abs(np.interp(c, pts, np.array(dip) - dip[-1]) - 40 * np.log10(104 / 127)) < 0.25   # on the real curve
+    assert c < 80                                                                    # reached before the dip
+    assert sfz._cc1_for(64, None) == (64, 0.0)                                       # no curve: sent as written
