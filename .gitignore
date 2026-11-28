@@ -24,3 +24,6 @@ local/
 
 # build outputs next to piece files
 *.out/
+
+# scratch work (probes, temporary files)
+.scratch/

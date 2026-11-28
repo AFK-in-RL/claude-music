@@ -51,6 +51,23 @@ hn.line(..., "D4:2 F4:1 A4:1 | G4:3 r:1")             # horn counter-melody
 s.part("cymbals", "orchestra kit", role="perc").line(s.bar(17), "cymbals:4")
 ```
 
+## Brass band and military march
+
+- One-note instruments: every trumpet, cornet, horn, trombone and tuba part plays one note at a time (the check
+  reports overlaps as errors), so write chords as divisi: `pt.comp([hn1, hn2, hn3], chords, "offbeat", "Bb3", "Bb4")`.
+- Make one track per musical function (melody, second voice, after-beats, chords, counter-melody, bass), not
+  per player: the mix sets levels by role, so a cornet that plays the tune in one strophe and after-beats in the
+  next belongs on two tracks.
+- The march texture: melody in cornet/trumpets with a second trumpet in thirds and sixths below; horn
+  after-beats (`"offbeat"`) in three parts; trombone chords kept above E3 (lower close chords are mud) and
+  below the melody; tuba `"root5"` on beats 1 and 3; snare on every bar (`1 & 2 & a 3 & 4 & a`), bass drum and
+  clash cymbals on 1 (and 3 when loud); timpani on chord roots in loud strophes; snare rolls into each section.
+- Form: intro fanfare on the tune's head, strophe in the high brass, repeat with the melody low (trombones and
+  horns in unison) under a trumpet fanfare figure, trio in the subdominant key (soft: horn melody, glockenspiel,
+  light snare), final tutti. A hallmark of the Russian march is the lyrical low-brass counter-melody (baritone,
+  tenor horn or trombone) in half notes and passing quarters against the final strophe.
+- Practical tops: cornet Bb5, trumpet C6, horn F5, tuba D4 (the sampled tuba's top keys are silent).
+
 ## Mixing
 
 Melody 0 LU; counter -4; strings pad -9 to -10; brass chords -6 at climaxes (set `level`); timpani and cymbals

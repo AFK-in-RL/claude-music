@@ -2,7 +2,8 @@
 
   python -u -m musicears.listen <audio.wav> [<audio.wav> ...]     -> work/<name>/report.txt
 
-Stages (each cached in work/<name>/):
+Stages (each cached in work/<name>/; source.json records which audio the cache is for, and a changed input
+clears the cache, see check_cache):
   beats.json   Beat This! (final0): beat and downbeat times
   chords.json  lv-chordia (5-model ensemble + HMM): chord segments
   ymt3.json    YourMT3+ (YPTF.MoE+Multi noPS): notes with instrument class (run in a subprocess)
@@ -10,7 +11,7 @@ Stages (each cached in work/<name>/):
 The report adds derived facts: tempo (least squares over beats), meter, key (Krumhansl-Kessler on note
 durations), per-bar loudness, repeated bar ranges, and a bar-by-bar listing of chords and notes.
 """
-import json, os, subprocess, sys
+import glob, hashlib, json, os, shutil, subprocess, sys
 import numpy as np, soundfile as sf
 
 from musicears.paths import EXT, WORK
@@ -324,9 +325,53 @@ def bar_chord(chords, a, b):
     return f"{root}:{'min' if q.startswith('min') else ('dim' if q.startswith('dim') else 'maj')}"
 
 
+# everything report() caches in its folder, all derived from the input audio (other files there are left alone)
+CACHE_FILES = ("beats.json", "chords.json", "ymt3.json", "ymt3_vocals.json", "voice.json", "ast.npz",
+               "instruments.npz", "performance.json", "production.json", "stems.json", "report.txt")
+CACHE_GLOBS = ("ast_*.npz", "instruments_*.npz", "clap_*.npz", "stems_*")
+
+
+def fingerprint(wav):
+    h = hashlib.sha1()
+    with open(wav, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return {"bytes": os.path.getsize(wav), "sha1": h.hexdigest()}
+
+
+def cache_paths(d):
+    out = [os.path.join(d, f) for f in CACHE_FILES if os.path.exists(os.path.join(d, f))]
+    for g in CACHE_GLOBS:
+        out += glob.glob(os.path.join(d, g))
+    return sorted(set(out))
+
+
+def check_cache(wav, d):
+    """The stage caches in d belong to one input, recorded in d/source.json (size and SHA-1 of the file). When the
+    input has changed since (e.g. a mix rebuilt under the same name), remove them so every stage runs again:
+    otherwise the new audio is reported with the old audio's beats, chords and notes. A cache from before
+    source.json existed is kept only if all of it is newer than the input file. Returns True if it was stale."""
+    src = os.path.join(d, "source.json")
+    fp, cached = fingerprint(wav), cache_paths(d)
+    if os.path.exists(src):
+        stale = json.load(open(src)) != fp
+    else:
+        stale = bool(cached) and min(os.path.getmtime(p) for p in cached) < os.path.getmtime(wav)
+    if stale and cached:
+        print(f"{os.path.basename(wav)} differs from the audio analysed in {d}: removing {len(cached)} cached "
+              f"results and recomputing", flush=True)
+        for p in cached:
+            shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+    with open(src + ".tmp", "w") as f:
+        json.dump(fp, f)
+    os.replace(src + ".tmp", src)
+    return stale
+
+
 def report(wav, out_dir=None):
     name = os.path.splitext(os.path.basename(wav))[0]
     d = out_dir or os.path.join(WORK, name); os.makedirs(d, exist_ok=True)
+    check_cache(wav, d)
     x, sr = sf.read(wav, dtype="float32", always_2d=True); y = x.mean(axis=1); dur = len(y) / sr
     bt = stage_beats(wav, d); beats, downs = np.array(bt["beats"]), np.array(bt["downbeats"])
     chords = stage_chords(wav, d)
