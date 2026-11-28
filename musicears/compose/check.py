@@ -8,6 +8,14 @@ from . import theory as th
 STRONG_LINES = ("melody", "counter", "bass")
 
 
+def _spell(p, score, beat):
+    from .melody import spell
+    try:
+        return spell(p, score, beat)
+    except ValueError:                 # a key name the scale table does not know: plain sharps
+        return th.name(p)
+
+
 def _bar_pos(score, beat):
     b = 0.0
     while True:
@@ -94,7 +102,7 @@ def _harmony(score):
                 continue
             strong += 1
             if n.pitch % 12 not in th.chord_pcs(sym):
-                nct.append(f"{th.name(n.pitch)} over {sym}@{n.beat:g}")
+                nct.append(f"{_spell(n.pitch, score, n.beat)} over {sym}@{n.beat:g}")
         if strong:
             share = len(nct) / strong
             lvl = "warn" if share > 0.35 else "info"

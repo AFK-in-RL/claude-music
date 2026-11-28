@@ -44,6 +44,15 @@ def test_to_text_bar_lines_and_ties():
     assert ml.spell(63, sc("C major")) == "Eb4"                             # lowered degree (E is in the scale)
 
 
+def test_fit_harmony_raises_scale_steps_to_chromatic_chord_tones():
+    s = sc("D minor")
+    s.chords(0, "A7:4 | Gm:4 | Dm:4")
+    m = ml.parse("E5:1 C5:1 A4:1 C5:1 | B4:2 D5:2 | E5:2 F5:2")
+    fit, changes = ml.fit_harmony(m, s, 0)
+    assert [ml.spell(p, s) for p, _ in fit] == ["E5", "C#5", "A4", "C#5", "Bb4", "D5", "E5", "F5"]   # C->C# over A7, B->Bb over Gm
+    assert [(b, o, n) for b, o, n in changes] == [(1.0, "C5", "C#5"), (3.0, "C5", "C#5"), (4.0, "B4", "Bb4")]
+
+
 def test_critique_flags_weak_lines_and_passes_a_good_one():
     s = sc()
     flat = s.part("flat", "flute", role="melody")

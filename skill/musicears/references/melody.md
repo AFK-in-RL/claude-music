@@ -55,6 +55,11 @@ tune will be hard to remember.
 
 - On strong beats use chord tones (the build warns when many strong-beat notes are not); on weak beats passing
   and neighbour notes connect them.
+- Scale steps follow the key's scale, but chords can be chromatic: in a minor key V is major (A7 in D minor has
+  C#), secondary dominants add sharps. Run `fit_harmony(motif, s, beat0)` on a melody built with shift/sequence:
+  a note that is a spelling of a chord tone's neighbour (C against the C# of A7, B against the Bb of Gm) is
+  changed to the chord's version and the changes are listed. It leaves real dissonances alone (Bb over A7 is a
+  minor ninth: rewrite that yourself if it falls on a strong beat).
 - Appoggiaturas (a non-chord tone on the beat resolving by step) are the expressive exception: use a few, on
   purpose.
 - Where the melody holds, let the accompaniment move, and the other way round.
@@ -88,9 +93,13 @@ ml.invert(m, "A5", s); ml.retrograde(m); ml.augment(m, 2)
 ml.sequence(m, [0, -1, -2], s)                    # three statements, each a step lower
 txt = ml.to_text(ml.sequence(m, [0, -1], s), s, beat0)   # note text with bar lines (and ties) placed for you
 part.line(beat0, txt)
+ml.fit_harmony(motif, s, beat0)                   # (motif, changes): C -> C# where the chord is A7, ...
 ml.spell(61, s)                                   # 'C#4' in D minor, 'Db4' in Ab major
 ml.critique(part, s)                              # [(level, message)], also printed in check.txt
 ```
+
+A worked example: `examples/motif_study.py` (one motif, sentence-like phrases, inversion, a single high point
+in bar 6 of 8, fit_harmony; verify passes on it with sampled strings and flute).
 
 `to_text` places bar lines from the score's meter map, so a motif of any length can be written into a part
 without counting beats by hand.

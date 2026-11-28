@@ -95,6 +95,7 @@ m = ml.parse("D5:1 E5:.5 F5:.5 A5:2")             # motif: [(midi or None for a 
 ml.shift(m, steps, s, beat); ml.invert(m, "A5", s, beat); ml.retrograde(m); ml.augment(m, 2)
 ml.sequence(m, [0, -1, -2], s, beat)                # copies shifted by scale steps in the key at `beat`
 part.line(beat0, ml.to_text(motif, s, beat0))       # bar lines and ties placed from the meter map
+ml.fit_harmony(motif, s, beat0)                     # C -> C# under A7 in D minor, ...; returns (motif, changes)
 ml.spell(pitch, s, beat); ml.key_at(s, beat); ml.critique(part, s)
 ```
 

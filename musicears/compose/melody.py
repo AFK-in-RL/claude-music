@@ -117,6 +117,28 @@ def sequence(motif, steps, score, beat=0.0):
     return out
 
 
+def fit_harmony(motif, score, beat0=0.0):
+    """Align scale steps with chromatic chords: a note that is an alteration of a tone of the chord sounding at it
+    (same letter name, a semitone apart, e.g. C against the C# of A7 in D minor, or B against the Bb of Gm) is
+    changed to the chord's version. Other non-chord tones (passing notes, appoggiaturas) are left alone.
+    Uses the score's intended harmony (Score.chords). Returns (motif, [(beat, old, new)])."""
+    out, changes, b = [], [], float(beat0)
+    for p, d in motif:
+        if p is not None:
+            h = score.harmony_at(b)
+            if h:
+                tones = set(th.chord_pcs(h))
+                if p % 12 not in tones:
+                    for c in ((p + 1) % 12, (p - 1) % 12):
+                        alt = p + (1 if c == (p + 1) % 12 else -1)
+                        if c in tones and spell(alt, score, b)[0] == spell(p, score, b)[0]:
+                            changes.append((b, spell(p, score, b), spell(alt, score, b)))
+                            p = alt
+                            break
+        out.append((p, d)); b += d
+    return out, changes
+
+
 def _dur_text(d):
     f = Fraction(d).limit_denominator(96)
     if f.denominator in (1, 2, 4, 8, 16):
