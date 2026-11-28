@@ -74,3 +74,33 @@ def test_critique_flags_weak_lines_and_passes_a_good_one():
     out = ml.critique(good, s)
     assert not [m for lvl, m in out if lvl == "warn"], out
     assert any("the tonic" in m for _, m in out)
+
+
+
+def test_harmonize_moves_with_the_tune_in_thirds_and_sixths():
+    """The opening of a march tune (F F G Bb | C, then down through Bb major) harmonised in two voices: same
+    rhythm, each voice 3-9 semitones under the one above, chord tones on the beats; voice 2 never holds while
+    the tune moves (without the hold cost it sits on D4 under F G Bb: 2 holds); voice 3 completes the triad on
+    5 of the 11 strong notes (fewer without the fill cost; the trumpets' G3 floor rules out the missing F3 under
+    Bb-D); and under the tune's non-chord C5 on the Bb downbeat voice 2 takes a chord tone (F4), not the scale
+    third A4 that would stack a second dissonance."""
+    s = Score("h", key="Bb major")
+    s.chords(0, "Bb:4 | F:4 | Bb:4 | F:2 Bb:2")
+    tune = ml.parse("r:.5 F4:1 F4:.5 G4:1 Bb4:1 | C5:4 | C5:1 C5:.5 F5:.5 D5:.5 Bb4:.5 D5:1 | "
+                    "C5:1.5 D5:.5 Bb4:.5 A4:.5 Bb4:1")
+    v2, v3 = ml.harmonize(tune, s, 0, voices=2, lo=55)
+    assert [d for _, d in v2] == [d for _, d in tune] == [d for _, d in v3]
+    b, full = 0.0, 0
+    for (p, d), (q, _), (r, _) in zip(tune, v2, v3):
+        if p is not None:
+            assert 3 <= p - q <= 9 and 3 <= q - r <= 9, (b, p, q, r)
+            if abs(b - round(b)) < 1e-6 or d >= 1:
+                pcs = set(th.chord_pcs(s.harmony_at(b)))
+                assert q % 12 in pcs and r % 12 in pcs | {p % 12}, (b, q, r)   # voice 3 may double the tune
+                full += len({p % 12, q % 12, r % 12}) == 3
+        b += d
+    held = sum(1 for (p0, _), (p1, _), (q0, _), (q1, _) in zip(tune, tune[1:], v2, v2[1:])
+               if None not in (p0, p1) and p0 != p1 and q0 == q1)
+    assert held == 0, v2
+    assert full >= 5
+    assert v2[[i for i, (p, d) in enumerate(tune) if p == 72][1]][0] == 65     # beat 8: C5 over F4, not A4

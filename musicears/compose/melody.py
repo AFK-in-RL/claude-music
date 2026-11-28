@@ -11,6 +11,8 @@ A motif is a list of (pitch, beats): pitch a MIDI number, or None for a rest.
   invert(motif, axis, score, beat)     -> mirror by scale steps around the axis pitch
   retrograde(motif); augment(motif, factor) (factor 0.5 = diminution)
   sequence(motif, steps, score, beat)  -> the motif repeated, copy k shifted by steps[k] scale steps
+  harmonize(motif, score, beat0, voices) -> voices under a tune in its rhythm, in thirds and sixths, moving
+                                          with it (2nd/3rd trumpets, a horn section)
   critique(part, score)                -> [(level, message)] statistics and suggestions for a melody
 """
 from fractions import Fraction
@@ -162,6 +164,71 @@ def fit_harmony(motif, score, beat0=0.0):
                             break
         out.append((p, d)); b += d
     return out, changes
+
+
+# cost of each interval under the voice above: thirds, then sixths, then fourths and fifths; never a tritone
+_BELOW = {3: 0.0, 4: 0.0, 8: 1.0, 9: 1.0, 5: 2.0, 7: 2.5}
+_HOLD = 1.5        # a voice that holds its note while the voice above moves
+_FILL = 1.0        # a lower voice doubling a chord tone already sounding while another is missing
+_NON_CHORD = 2.5   # a non-chord tone on a beat or a long note
+_STACKED = 1.5     # extra when the voice above is itself a non-chord tone there
+
+
+def _sounding(motif, beat0):
+    spans, b = [], float(beat0)
+    for p, d in motif:
+        spans.append((b, b + d, p)); b += d
+    return lambda t: next((p for a, e, p in spans if a <= t + 1e-9 < e), None)
+
+
+def harmonize(motif, score, beat0=0.0, voices=1, lo=0, scale=None):
+    """Voices under a tune in its rhythm (block harmony, as 2nd and 3rd trumpets or a horn section play a march
+    tune): voice k sits a third (else a sixth, fourth or fifth) under voice k-1. Candidates are the chord tones
+    of the score's harmony and the scale third below; a choice costs its interval (_BELOW), a non-chord tone on
+    a beat or long note (_NON_CHORD), 0.3 per semitone of movement, holding while the voice above moves (_HOLD:
+    without it the second voice sits on one note while the tune climbs through a chord) and, for the lower
+    voices, doubling a chord tone while another is missing (_FILL). scale: pitch classes for the scale thirds
+    (default: the key at each note); lo: lowest pitch to use (below it a voice doubles the one above).
+    Returns a list of `voices` motifs."""
+    above = [_sounding(motif, beat0)]
+    lines, upper = [], motif
+    for v in range(voices):
+        out, b, prev, prev_up = [], float(beat0), None, None
+        for p, d in upper:
+            if p is None:
+                out.append((None, d)); b += d; prev_up = None; continue
+            if scale is None:
+                t, name = key_at(score, b)
+                sc = {(t + i) % 12 for i in th.SCALES[name]}
+            else:
+                sc = set(scale)
+            h = score.harmony_at(b)
+            pcs = set(th.chord_pcs(h)) if h else set()
+            strong = abs(b - round(b)) < 1e-6 or d >= 1
+            taken = {f(b) % 12 for f in above if f(b) is not None}
+            cand = {q for q in range(p - 9, p - 2) if q % 12 in pcs and p - q in _BELOW}
+            cand |= {q for q in (p - 3, p - 4) if q % 12 in sc}
+            cand = sorted(q for q in cand if q >= lo)
+            if not cand:
+                out.append((p, d)); prev, prev_up = p, p; b += d; continue
+
+            def cost(q):
+                c = _BELOW.get(p - q, 3.0)
+                if strong and q % 12 not in pcs:
+                    # worse still when the voice above is already off the chord: two stacked dissonances on a
+                    # beat (C5 over A4 on a Bb chord) instead of one anchored by a chord tone
+                    c += _NON_CHORD + (_STACKED if p % 12 not in pcs else 0.0)
+                if prev is not None:
+                    c += 0.3 * abs(q - prev)
+                    if q == prev and prev_up is not None and p != prev_up:
+                        c += _HOLD
+                if v > 0 and strong and q % 12 in taken and pcs - taken:
+                    c += _FILL
+                return c
+            q = min(cand, key=cost)
+            out.append((q, d)); prev, prev_up = q, p; b += d
+        lines.append(out); above.append(_sounding(out, beat0)); upper = out
+    return lines
 
 
 def _dur_text(d):

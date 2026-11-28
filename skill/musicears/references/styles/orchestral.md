@@ -58,6 +58,10 @@ s.part("cymbals", "orchestra kit", role="perc").line(s.bar(17), "cymbals:4")
 - Make one track per musical function (melody, second voice, after-beats, chords, counter-melody, bass), not
   per player: the mix sets levels by role, so a cornet that plays the tune in one strophe and after-beats in the
   next belongs on two tracks.
+- Divide the sections as a band does: 1st trumpets (with the cornet) on the tune, 2nd and 3rd trumpets under
+  it from `ml.harmonize` (in unison the whole brass sounds like one instrument, however many parts double
+  it). Avoid inner parts that hold one note while the tune moves, and figures that repeat one pitch for bars:
+  playable, but static, and with samples every repeat is the same recording.
 - The march texture: melody in cornet/trumpets with a second trumpet in thirds and sixths below; horn
   after-beats (`"offbeat"`) in three parts; trombone chords kept above E3 (lower close chords are mud) and
   below the melody; tuba `"root5"` on beats 1 and 3; snare on every bar (`1 & 2 & a 3 & 4 & a`), bass drum and
