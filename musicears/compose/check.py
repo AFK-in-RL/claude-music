@@ -38,6 +38,10 @@ def check(score):
             ex = ", ".join(f"{th.name(n.pitch)}@{n.beat:g}" for n in bad[:5])
             out.append(("warn", f"{p.name} ({p.instrument.name}): {len(bad)} notes outside practical range "
                                 f"{th.name(lo)}-{th.name(hi)}: {ex}"))
+        if p.instrument.name == "singer":
+            bare = [n for n in p.notes if not n.lyric]
+            if bare:
+                out.append(("error", f"{p.name}: {len(bare)} notes have no lyric (Part.lyrics), first at beat {bare[0].beat:g}"))
         if p.instrument.mono:
             ns = sorted(p.notes, key=lambda n: n.beat)
             over = [(a, b) for a, b in zip(ns[:-1], ns[1:]) if b.beat < a.beat + a.dur * a.sound - 0.02]

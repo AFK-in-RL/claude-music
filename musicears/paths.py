@@ -16,6 +16,14 @@ def models_python():
     raise FileNotFoundError("no .venv_models environment: see README (requirements-models.txt, setup_models.py)")
 
 
+def sing_python():
+    """Interpreter of the singing environment (.venv_sing, setup/venv_sing.txt), used to run musicears.sing."""
+    for p in (os.path.join(ROOT, ".venv_sing", "Scripts", "python.exe"), os.path.join(ROOT, ".venv_sing", "bin", "python")):
+        if os.path.exists(p):
+            return p
+    raise FileNotFoundError("no .venv_sing environment: see setup/venv_sing.txt")
+
+
 def soundfont(name="GeneralUser-GS.sf2"):
     p = os.path.join(SOUNDS, name)
     if not os.path.exists(p):

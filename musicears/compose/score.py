@@ -29,6 +29,7 @@ class Note:
     sound: float = 0.95          # fraction of dur that actually sounds
     scoop: float = 0.0           # semitones: start bent by this much and glide to pitch
     fall: float = 0.0            # semitones: glide away at the end
+    lyric: str | None = None     # syllable sung on this note ('singer' parts); '-' holds the previous one
 
 
 @dataclass
@@ -48,6 +49,8 @@ class Part:
     humanize_vel: float = 4.0
     mix_with: str | None = None  # share this other part's mix gain, solved on both together (a passage split off
                                  # to its own part, e.g. a legato trio, leaves the balance as it was)
+    language: str = "Mandarin"   # 'singer' parts: language of the lyrics (musicears.sing)
+    voice: str = "zh"            # 'singer' parts: timbre prompt (musicears.sing.VOICES)
     legato: float | None = None  # seconds a note overlaps the next one it is connected to (one-note parts):
                                  # None = automatic (render.AUTO_LEGATO_S, notes of a beat or longer only, so
                                  # short notes stay tongued); 0 = off; a value = every connected note
@@ -126,6 +129,20 @@ class Part:
         """Switch sound at a beat (e.g. strings arco -> pizzicato)."""
         self.programs.append((float(beat), get_instrument(instrument)))
         return self
+
+    def lyrics(self, beat0, text):
+        """Put syllables on this part's notes from beat0 on, in order: one per note, '-' to hold the previous
+        syllable on to the next note (a melisma). Space-separated; Chinese may be written without spaces (one
+        character per note). Returns the beat after the last note given a syllable."""
+        toks = text.split()
+        if len(toks) == 1 or all(not t.isascii() for t in toks):
+            toks = [c for t in toks for c in ([t] if t.isascii() else ([t] if t == '-' else list(t)))]
+        ns = sorted((n for n in self.notes if n.beat >= beat0 - 1e-9), key=lambda n: n.beat)
+        if len(toks) > len(ns):
+            raise ValueError(f"{self.name}: {len(toks)} syllables but only {len(ns)} notes from beat {beat0:g}")
+        for n, t in zip(ns, toks):
+            n.lyric = t
+        return ns[len(toks) - 1].beat + ns[len(toks) - 1].dur if toks else beat0
 
     @property
     def end(self):

@@ -1,0 +1,18 @@
+# .venv_sing: SoulX-Singer inference only (ext/soulx-singer, Apache-2.0). Its requirements.txt pins torch 2.2,
+# which has no kernels for this GPU (compute capability 12.0), so torch is the 2.8 cu128 build used by
+# .venv_models; the other pins follow SoulX-Singer's requirements.txt where the inference code imports them.
+# Training, preprocessing (NeMo, FunASR) and the web UI are not installed.
+# Install (Python 3.12):
+#   py -3.12 -m venv .venv_sing
+#   .venv_sing\Scripts\python.exe -m pip install torch==2.8.0+cu128 torchaudio==2.8.0+cu128 --index-url https://download.pytorch.org/whl/cu128
+#   .venv_sing\Scripts\python.exe -m pip install -r setup/venv_sing.txt
+numpy<2.0.0
+transformers==4.41.2
+accelerate==1.11.0
+omegaconf==2.3.0
+librosa==0.11.0
+soundfile==0.13.1
+scipy==1.15.3
+tqdm==4.67.1
+einops==0.8.2
+pypinyin==0.55.0

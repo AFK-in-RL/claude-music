@@ -136,7 +136,11 @@ def render_sources(score, sound="GeneralUser-GS.sf2"):
         if not p.notes:
             continue
         src, y = library.source(p.instrument.name, sound), None
-        if src and src["kind"] == "sfz":
+        if p.instrument.name == "singer":
+            from .singer import render_singer
+            y = render_singer(score, p, total)
+            used[name] = f"musicears.sing (SoulX-Singer, voice {p.voice}, {p.language})"
+        if y is None and src and src["kind"] == "sfz":
             try:
                 y = sfz.render_part_sfz(score, p, total, src["path"], src["transpose"], src["lo"], src["hi"],
                                         src.get("silent", ()), src.get("short"), src.get("keymap"),
@@ -145,7 +149,7 @@ def render_sources(score, sound="GeneralUser-GS.sf2"):
                 used[name] = "sfz " + os.path.relpath(src["path"], SOUNDS)
             except sfz.SfzUnsupported as e:
                 used[name] = f"{gm} (instead of {os.path.basename(src['path'])}: {e})"
-        elif src and src["kind"] == "sf2":
+        elif y is None and src and src["kind"] == "sf2":
             out_of = sorted({n.pitch for n in p.notes if not src["lo"] <= n.pitch <= src["hi"]})
             why = "patch changes" if p.programs else f"notes {out_of[:6]} outside {src['lo']}-{src['hi']}" if out_of else None
             if why:

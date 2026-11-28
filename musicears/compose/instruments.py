@@ -66,6 +66,9 @@ REGISTRY = {i.name: i for i in [
     _i("violins", 40, 55, 96, "strings"), _i("violins 2", 40, 55, 96, "strings"), _i("violas", 41, 48, 88, "strings"),
     _i("cellos", 42, 36, 81, "strings"), _i("basses", 43, 28, 67, "strings"),
     _i("choir", 52, 48, 81, "voice"), _i("voice oohs", 53, 48, 81, "voice"), _i("synth voice", 54, 48, 84, "synth"),
+    # a singer with lyrics (Note.lyric), synthesised by musicears.sing (SoulX-Singer); the range is the
+    # shipped Mandarin prompt voice's comfortable one around its median G4; General MIDI fallback: voice oohs
+    _i("singer", 53, 55, 81, "voice", mono=True),
     _i("orchestra hit", 55, 36, 84, "fx"),
     # brass
     _i("trumpet", 56, 54, 84, "brass", mono=True), _i("trombone", 57, 40, 74, "brass", mono=True),

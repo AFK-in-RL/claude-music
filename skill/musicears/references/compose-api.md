@@ -114,6 +114,25 @@ ml.spell(pitch, s, beat); ml.key_at(s, beat); ml.critique(part, s)
 Steps are scale steps in the key (`Score(key="D minor")`, `s.key(beat, "A minyo")`), so a sequence stays in the
 mode; notes outside the scale keep their offset. How to use these: references/melody.md.
 
+## Singing
+
+```python
+v = s.part("voice", "singer", role="melody")       # one-note part; v.language = "Mandarin", v.voice = "zh"
+v.line(8, "D4:.5 F#4:.5 A4:.5 B4:1 A4:.5 F#4:.5 | E4:1 F#4:.5 D4:.5 E4:2")
+v.lyrics(8, "hai3 feng1 qing1 qing1 chui1 guo4 gang3 - kou3 -")   # one syllable per note (pinyin with tone, or
+                                                    # Chinese characters, unspaced allowed); '-' holds the previous one
+```
+Rendered by `musicears.sing` (SoulX-Singer, Apache-2.0; .venv_sing, setup/venv_sing.txt, weights from
+setup/fetch_round3.py): the notes are sung at their written pitches and times in the voice of a shipped
+example prompt (`voice` "zh": Mandarin, median G4, comfortable about D4-B4). Mandarin only so far: English
+needs g2p_en, whose NLTK data is a separate download. Every note needs a lyric (the check reports bare notes).
+Rests of 0.3 s or more split the line into phrases sung separately. Synthesis takes about 30 s per minute of
+singing plus model loading; results are cached in work/sing_cache/.
+Check it by listening: `python -u dev/check_singing.py <piece.py> [part]` tracks the pitch of the part's stem
+against the written notes and transcribes it with Whisper. A 32-character test song: median pitch error
+9 cents, 97% of notes within 50 cents (the same audio against the score shifted two semitones: 191 cents,
+0%), character error rate 3% (one character misheard).
+
 ## Instruments
 
 Keyboards: piano, bright piano, electric piano/rhodes, wurlitzer, harpsichord, clavinet, celesta, organ,
@@ -123,7 +142,7 @@ clean guitar, muted guitar, overdrive guitar, distortion guitar, banjo, upright 
 fretless bass, slap bass, synth bass, synth bass 2. Strings: violin, viola, cello, contrabass (soloists),
 violins, violins 2, violas, cellos, basses (sections; may divide into chords), strings (whole section),
 slow strings, tremolo strings, pizzicato strings, harp, timpani, timpani roll (held notes are rolls). Voices: choir,
-voice oohs, synth voice. Brass: trumpet, cornet (trumpet samples, range to Bb5), muted trumpet, trombone, bass
+voice oohs, synth voice, singer (sings lyrics: see Singing). Brass: trumpet, cornet (trumpet samples, range to Bb5), muted trumpet, trombone, bass
 trombone, horn, tuba, brass section, synth brass; sections trumpets, horns, trombones (and flutes, clarinets in the
 winds): several players, so one part may hold a chord.
 Brass, winds and solo strings are one-note instruments: the check reports two notes at once in one part as an
