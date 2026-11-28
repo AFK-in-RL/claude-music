@@ -85,6 +85,7 @@ def test_legato_holds_connected_notes_into_the_next():
     p = s.part("hn", "horn", role="melody")
     p.line(0, "C4:1 D4:1 E4:1 E4:.5 r:.5")
     p.humanize_ms = 0
+    p.legato = 0
     def offs():
         ev, _ = events(s, p)
         on = [e[0] / SR for e in ev if e[2] == "on"]; off = [e[0] / SR for e in ev if e[2] == "off"]
@@ -119,3 +120,19 @@ def test_mix_with_shares_the_gain_of_another_part():
     s2.part("loud", "horn", role="harmony").line(0, "C4:4")
     _, g2, _, _ = mix(s2, {"tune": stems["tune"], "loud": stems["loud"] + stems["soft"]}, SR)
     assert abs(g2["loud"] - gains["loud"]) < 1e-6
+
+
+def test_automatic_legato_joins_long_notes_only():
+    """Default (Part.legato None): a note of a beat or more is held into the next connected note by
+    AUTO_LEGATO_S; eighth notes stay detached (tongued), as in march playing."""
+    from musicears.compose.render import events, AUTO_LEGATO_S
+    s = Score("l", bpm=120, seed=1)
+    p = s.part("tp", "trumpet", role="melody")
+    p.line(0, "C5:1 D5:1 E5:.5 F5:.5 G5:2")
+    p.humanize_ms = 0
+    assert p.legato is None
+    ev, _ = events(s, p)
+    on = [e[0] / SR for e in ev if e[2] == "on"]; off = sorted(e[0] / SR for e in ev if e[2] == "off")
+    assert off[0] == pytest.approx(on[1] + AUTO_LEGATO_S, abs=1e-3)     # C5 (1 beat) held into D5
+    assert off[1] == pytest.approx(on[2] + AUTO_LEGATO_S, abs=1e-3)     # D5 (1 beat) held into E5
+    assert off[2] < on[3] and off[3] < on[4]                             # the eighths stay detached

@@ -137,7 +137,8 @@ Each has a practical range (used by the checks); write within it. Ranges are sou
 
 ## Sound sets
 
-`build` uses `--sound best` by default: each instrument is played from a sampled library where one is installed
+`build` uses `--sound perf` by default (below); `--sound best` is the same libraries with the sustain + staccato
+patches. Each instrument is played from a sampled library where one is installed
 and suitable (Virtual Playing Orchestra for orchestral strings, winds, brass, choir and mallets; Sonatina marimba and harpsichord; Salamander
 grand piano; Karoryfer baritone sax, upright and electric bass, archtop jazz guitar (also used for clean electric guitar) and drum kits;
 yukishami shamisen; SCC taiko), otherwise from the General MIDI SoundFont (GeneralUser GS). `mix.txt` lists
@@ -161,14 +162,18 @@ everything. The table is musicears/compose/library.py.
   eighth notes came out 7-14 dB weaker than long notes; with switching they match. So write short notes where
   you want detached playing, and use `sound=` (the sounding fraction of a note) to make a note long or short.
 - Stereo samples (piano, string sections) keep their width in the mix; `pan` moves them like a balance control.
-- `--sound perf`: the same libraries, with Virtual Playing Orchestra's performance patches in place of the sustain
-  + staccato pair (dev/probe_perf.py, perf_velocity.py, perf_cc1_map.py). Velocity sets the attack: long notes
+- `--sound perf` (default): Virtual Playing Orchestra's performance patches in place of the sustain + staccato
+  pair (dev/probe_perf.py, perf_velocity.py, perf_cc1_map.py). Velocity sets the attack: long notes
   starting from silence spoke in 26-130 ms instead of 110-206 ms in a brass-band march. The written dynamics
   go to the instrument (CC1, calibrated per patch to the levels of the gain path, so the loudness shape stays
   within about 1 LU; a soft trio 1.7 LU louder), and brass sections brighten as they get louder. Softer notes
   are raised to the velocity at which each patch speaks quickly (library.PERF_FAST_VEL, capped at 80). Against
-  it, in that march: harmony match 66% instead of 75%, melody recall lower in three sections. Not the default
-  until listeners prefer it; build both and ask.
+  it, in that march: harmony match 66% instead of 75% (melody recall differences were within the measure's
+  noise). The march's listener preferred it ("the band sounds stronger"), so it became the default.
+- Listeners differ. perf: quicker, more present attacks, brass that brightens when loud, a fuller ensemble;
+  best: softer attacks and swells (slow bow and breath attacks), which some prefer for lyrical or intimate music.
+  When the sound matters to the user, build both (`--sound best --out <name>_best.out`), let them choose, and
+  log the choice (compose/feedback.py) rather than assuming one is better.
 - Rendering through sfizz takes seconds per part; the first build after installing the libraries is slower.
 
 Drum names: kick kick2 snare snare2 rim clap hh hho pedal crash crash2 ride bell splash china tom1 tom2 tom3
@@ -188,9 +193,11 @@ Gains are solved so each part's loudness sits this many LU below the melody: mel
 pad -10, bass -6, drums -5, perc -9, fx -12. Override with `level=`. Several melody parts share the reference.
 `Part.mix_with = "other part"` shares that part's gain, solved on both together: split a passage off to its own
 part (a legato trio, another articulation) without changing the balance.
-`Part.legato = 0.1` (seconds): in a one-note part, a note followed by another pitch within 1/16 beat of its end
-is held into the next one. Connected notes of a horn tune dipped a median 9 dB (sustain patches) or 4.9 dB
-(perf) at each note change, 2.2 dB with legato 0.1 (perf). Use it for cantabile lines, not for march playing.
+`Part.legato` (seconds): in a one-note part, a note followed by another pitch within 1/16 beat of its end is held
+into the next one. Default None: automatic, 0.1 s after notes of a beat or longer only (short notes and repeated
+notes stay tongued, as in march playing); 0: off (every note detached); a value: every connected note (a fully
+slurred cantabile line). Connected notes of a horn tune dipped a median 9 dB (sustain patches) or 4.9 dB (perf)
+at each note change, 2.2 dB with legato 0.1 (perf).
 Dynamics you write (velocities, `dyn`) are kept: each part gets one fixed gain. That gain comes from the part's
 loudness over the whole piece, so a part that is soft in one section and loud in another is balanced by the
 average: give a part that plays only in a soft section (a trio obbligato) a lower `level`, and check section

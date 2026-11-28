@@ -25,6 +25,9 @@ def _rng(score, part):
     return np.random.default_rng((score.seed * 1000003 + zlib.crc32(part.name.encode())) & 0xFFFFFFFF)
 
 
+AUTO_LEGATO_S = 0.1   # longer than the performance patches' attacks at velocities from 60 (26-90 ms)
+
+
 def events(score, part):
     """Absolute-time event list for one part: (sample, order, kind, a, b)."""
     ratio = part.swing if part.swing is not None else score.swing
@@ -38,20 +41,24 @@ def events(score, part):
         bend_range = int(min(12, max(2, np.ceil(max(max(abs(n.scoop), abs(n.fall)) for n in bends)))))
         ev.append((0, 1, "bendrange", bend_range, 0))
     # legato: in a one-note part a note followed by the next within 1/16 beat of its written end is held into
-    # the next one by part.legato seconds, so the line does not dip while the next note speaks (connected
-    # notes of a horn tune dipped a median 9 dB with the sustain patches, 4.9 dB with the performance ones)
+    # the next one, so the line does not dip while the next note speaks (connected notes of a horn tune dipped
+    # a median 9 dB with the sustain patches, 4.9 dB with the performance ones, 2.2 dB held 0.1 s longer).
+    # part.legato None (default): AUTO_LEGATO_S, only after notes of a beat or longer (short notes and
+    # repeated notes stay detached, as players tongue them); 0: off; a value: every connected note.
     nxt = {}
-    if part.legato and part.instrument.mono:
+    overlap = AUTO_LEGATO_S if part.legato is None else part.legato
+    if overlap and part.instrument.mono and not part.instrument.drums:
         ordered = sorted(part.notes, key=lambda n: n.beat)
         for a, b in zip(ordered, ordered[1:]):
-            if 0 <= b.beat - (a.beat + a.dur) <= 1 / 16 and b.pitch != a.pitch:
+            if (0 <= b.beat - (a.beat + a.dur) <= 1 / 16 and b.pitch != a.pitch
+                    and (part.legato is not None or a.dur >= 1)):
                 nxt[id(a)] = b.beat
     for n in part.notes:
         on_b = swing_beat(n.beat, ratio)
         off_b = swing_beat(nxt[id(n)] if id(n) in nxt else n.beat + n.dur * n.sound, ratio)
         jitter = float(np.clip(rng.normal(0, part.humanize_ms / 1000), -2.5 * part.humanize_ms / 1000, 2.5 * part.humanize_ms / 1000))
         t_on = max(0.0, score.sec(on_b) + jitter)
-        t_off = max(t_on + 0.01, score.sec(off_b) + jitter + (part.legato if id(n) in nxt else 0.0))
+        t_off = max(t_on + 0.01, score.sec(off_b) + jitter + (overlap if id(n) in nxt else 0.0))
         vel = int(np.clip(round(n.vel + rng.normal(0, part.humanize_vel)), 1, 127))
         s_on, s_off = int(t_on * SR), int(t_off * SR)
         if n.scoop:

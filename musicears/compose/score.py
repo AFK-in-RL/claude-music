@@ -48,8 +48,9 @@ class Part:
     humanize_vel: float = 4.0
     mix_with: str | None = None  # share this other part's mix gain, solved on both together (a passage split off
                                  # to its own part, e.g. a legato trio, leaves the balance as it was)
-    legato: float = 0.0          # seconds a note overlaps the next one it is connected to (one-note parts):
-                                 # slurred playing; 0 = each note ends at its sounding length (Note.sound)
+    legato: float | None = None  # seconds a note overlaps the next one it is connected to (one-note parts):
+                                 # None = automatic (render.AUTO_LEGATO_S, notes of a beat or longer only, so
+                                 # short notes stay tongued); 0 = off; a value = every connected note
     score: object = None
 
     # ---- writing

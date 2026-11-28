@@ -6,9 +6,10 @@ The piece file defines `def score() -> Score`. Outputs go next to it, in <piece 
   score.mid, check.txt, stems/<part>.wav (16-bit), mix.wav (24-bit), mix.mp3, mix.txt (gains, loudness and the
   sound source of every part), sections.txt (per section: mix loudness, melody parts, loudest other parts and
   texture notes; see sections.py).
---sound best (the default) plays each instrument from the sampled libraries in compose/library.py where they
-are installed and suitable, otherwise from the General MIDI SoundFont; --sound perf is the same with the
-orchestral performance patches (velocity sets the attack, dynamics go to the instrument; library.source);
+--sound perf (the default) plays each instrument from the sampled libraries in compose/library.py where they
+are installed and suitable, with the orchestral performance patches (velocity sets the attack, dynamics go to
+the instrument; library.source), otherwise from the General MIDI SoundFont; --sound best uses the sustain +
+staccato patches instead (softer attacks, the harmony read more clearly by the listening models);
 --sound FILE.sf2 uses that SoundFont for every part. Errors from the static checks stop the build unless --force is given.
 """
 import os, re, runpy, sys
@@ -25,7 +26,12 @@ def out_dir(piece_path, out=None):
     return os.path.abspath(out) if out else os.path.join(os.path.dirname(os.path.abspath(piece_path)), stem + ".out")
 
 
-def build(piece_path, sound="best", force=False, out=None):
+# the default sound set: perf since 2026-11-28 (the listener of a brass-band march preferred it to best:
+# the band sounded stronger); listeners differ, so best stays one flag away
+DEFAULT_SOUND = "perf"
+
+
+def build(piece_path, sound=DEFAULT_SOUND, force=False, out=None):
     piece_path = os.path.abspath(piece_path)
     sc = runpy.run_path(piece_path)["score"]()
     out = out_dir(piece_path, out); os.makedirs(os.path.join(out, "stems"), exist_ok=True)
@@ -64,4 +70,4 @@ if __name__ == "__main__":
         if flag in args:
             i = args.index(flag); opts[flag] = args[i + 1]; del args[i:i + 2]
     force = "--force" in args
-    build([a for a in args if a != "--force"][0], opts.get("--sound", "best"), force, opts.get("--out"))
+    build([a for a in args if a != "--force"][0], opts.get("--sound", DEFAULT_SOUND), force, opts.get("--out"))
