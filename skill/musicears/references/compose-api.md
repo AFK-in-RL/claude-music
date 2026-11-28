@@ -191,18 +191,29 @@ further MIDI ports are used, named by a port meta event in each track.
 
 `<piece>.out/`: `check.txt` (static checks), `score.mid`, `stems/<part>.wav`, `mix.wav`, `mix.mp3`, `mix.txt`
 (gains, loudness, sound source per part), `sections.txt` (per section: mix loudness in LUFS, the melody parts,
-the loudest other parts, and a note where two melody-role parts play different moving lines: a counter-line
-on a melody track gets melody level), and after verify `listen/` (the full listening report of your mix),
+the loudest other parts, a note where two melody-role parts play different moving lines: a counter-line
+on a melody track gets melody level, and two texture measures with notes past their thresholds: notes per beat
+moving independently within an octave of the tune (busy at 3 or more) and harmony voices in the tune's rhythm
+standing still while it moves (static at 0.5 per bar or more); compose/texture.py has their calibration,
+which is one piece so far), and after verify `listen/` (the full listening report of your mix),
 `verify.txt` and `verify.json`. verify.txt also says, per part, how often the listening models recognised the
 intended instrument (INSTRUMENTS score over the windows the part plays); this is information, not a pass mark.
 
 Pass marks in verify.txt (what the listening models reach on clean music): beats F >= 0.90, downbeats F >= 0.80,
 harmony match >= 70% of the time, pitch-class correlation >= 0.80, melody recall >= 60% per section.
-Passing is not the end: the section whose melody recall is lowest compared with the others is where a
-listener is most likely to say the tune is lost. In a march, a low-register strain measured 44-57% against
-72-80% elsewhere in every version, and that was the passage the listener called noisy. sections.txt does not
-measure audibility: a melody-over-accompaniment power ratio was tried and did not match listening
-(compose/sections.py).
+Melody recall is not a judgement of clarity. In a march whose low-register strain (tune in trombones and
+horn) a listener called noisy, that strain had the lowest recall (57%); after the rewrite the listener called
+perfect it was still the lowest (52%, against 67-83% elsewhere). A low tune is simply harder for the
+transcriber. Neither recall nor a melody-over-accompaniment power ratio (compose/sections.py) matched the
+listener; ask for and log their judgement (compose/feedback.py).
+
+## Listener feedback
+
+`python -u -m musicears.compose.feedback <piece.py> --at 0:48-1:20 --label busy --say "..."` appends a judgement
+to `<piece>.feedback.jsonl` (span, sections, labels, the listener's words, SHA-1 of the build and of the source,
+a copy of the source and its local imports). `--list` shows them, `--measures` the texture measures of every
+judged section; `--log FILE` keeps several drafts' judgements in one log. In Python: `feedback.add`, `load`,
+`measures`.
 
 ## Common errors
 

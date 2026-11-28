@@ -92,9 +92,14 @@ The workflow is plan -> write -> check -> build -> verify -> revise. Verificatio
    - low harmony match: voicings or bass do not state the chord clearly (an inversion like F/C can be heard as another chord); the report names the chords that were misheard;
    - low downbeats: bar starts are ambiguous (no drums, bass changing every two beats). Fine for a rubato piece; for dance-like music put the bass and accents on beat 1;
    - low pitch correlation: wrong notes or a part far too loud.
-   Even when every section passes, look first at the section whose melody recall is lowest compared with the others: that is where a listener is likely to say the tune is lost (in the case measured it was texture, not level: moving figures and a bass part on every beat crowding a low tune).
+   Passing marks do not mean it sounds clear: recall stays low for a low-register tune even when a listener finds it clear, and a busy texture that buries a tune can still pass. Clarity, thinness and busyness are judged by the listener (step 6).
    Look at an image of the doubtful passage, fix the score, rebuild, verify again.
 5. **Deliver** the mp3 (and MIDI on request) and summarise honestly: what was checked and passed, what you could not check (how it actually sounds to a person), and the sound library's limits.
+6. **Ask how it sounds, and log the answer.** Only the listener can say thin, busy, unclear, static or right. Ask for a time or section with the comment, and record it next to the piece:
+   ```
+   {{CORE_PY}} -u -m musicears.compose.feedback <name>.py --at 0:48-1:20 --label busy,melody_unclear --say "<their words>"
+   ```
+   Labels: good thin busy melody_unclear static too_quiet too_loud muddy harsh. The log keeps the build's fingerprint and a copy of the judged source; `--measures` prints the texture measures for every judged section, which is how a measure earns trust (compose/texture.py). Fix what they named, rebuild, and ask again.
 
 Keep everything the user may want later (the .py score, outputs) in their project folder, not in a temp directory.
 
