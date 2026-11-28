@@ -59,6 +59,7 @@ REGISTRY = {i.name: i for i in [
     _i("cello", 42, 36, 81, "strings", mono=True), _i("contrabass", 43, 28, 67, "strings", mono=True),
     _i("tremolo strings", 44, 36, 96, "strings"), _i("pizzicato strings", 45, 28, 96, "strings"),
     _i("harp", 46, 24, 103, "strings"), _i("timpani", 47, 38, 60, "perc", mono=True),
+    _i("timpani roll", 47, 38, 60, "perc", mono=True),      # held notes are rolls (sampled rolls in 'best')
     _i("strings", 48, 28, 96, "strings"), _i("slow strings", 49, 28, 96, "strings"), _i("synth strings", 50, 28, 96, "synth"),
     # string sections (General MIDI has only soloists, so the SoundFont plays the solo sound; the 'best' sound set
     # uses section samples); sections may divide, so they are not one-note instruments
@@ -72,6 +73,11 @@ REGISTRY = {i.name: i for i in [
     _i("cornet", 56, 54, 82, "brass", mono=True),
     _i("tuba", 58, 26, 65, "brass", mono=True), _i("muted trumpet", 59, 54, 82, "brass", mono=True),
     _i("horn", 60, 41, 77, "brass", mono=True), _i("brass section", 61, 41, 84, "brass"),
+    _i("bass trombone", 57, 34, 67, "brass", mono=True),
+    # brass and woodwind sections (several players: they may divide, so a part can hold a chord); General MIDI
+    # plays the solo sound, the 'best' sound set section samples
+    _i("trumpets", 56, 54, 84, "brass"), _i("horns", 60, 41, 77, "brass"), _i("trombones", 57, 40, 74, "brass"),
+    _i("flutes", 73, 60, 96, "pipe"), _i("clarinets", 71, 50, 91, "reed"),
     _i("synth brass", 62, 36, 84, "synth"),
     # reeds and pipes
     _i("soprano sax", 64, 56, 88, "reed", mono=True), _i("alto sax", 65, 49, 80, "reed", mono=True),
@@ -101,7 +107,10 @@ REGISTRY = {i.name: i for i in [
     _i("jazz kit", 32, 27, 87, "drums", bank=128, drums=True, drum_map=GM_DRUMS),
     _i("brush kit", 40, 27, 87, "drums", bank=128, drums=True, drum_map=GM_DRUMS),
     _i("orchestra kit", 48, 27, 87, "drums", bank=128, drums=True,
-       drum_map={**GM_DRUMS, "bass_drum": 36, "concert_snare": 38, "cymbals": 57, "suspended": 59, "timp_lo": 41, "timp_hi": 53}),
+       drum_map={**GM_DRUMS, "bass_drum": 36, "bass_drum2": 35, "concert_snare": 38, "cymbals": 57, "suspended": 59,
+                 "timp_lo": 41, "timp_hi": 53,
+                 # held notes: a snare roll for as long as the note; crescendo rolls on cymbals
+                 "snare_roll": 89, "cymbal_roll": 90, "cymbal_swell": 91, "cymbal_swell_long": 92}),
 ]}
 
 

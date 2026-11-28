@@ -138,6 +138,7 @@ class Score:
         self.parts = {}
         self.seed = seed
         self.swing = None                             # global eighth-note swing ratio
+        self.reverb_rt60 = 1.8                        # seconds: room 1.0-1.5, hall 1.8-2.2, large church/square 2.5-3
 
     # ---- maps
     def tempo(self, beat, bpm, ramp=False):

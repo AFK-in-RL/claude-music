@@ -3,7 +3,7 @@ Score.chords() ([(beat, symbol, beats), ...]) and voices chords with smooth voic
 
   comp(part, chords, style, lo, hi, vel, voices)   styles: block pad arp arp_updown alberti waltz offbeat oompah strum
                                                    charleston stabs; part may be a list of one-note parts (divisi)
-  bass(part, chords, style, lo, hi, vel, rng)      styles: root root5 waltz walking octaves pedal
+  bass(part, chords, style, lo, hi, vel, rng)      styles: root root5 march waltz walking octaves pedal
   groove(part, beat0, bars, style, vel, meter)     styles: rock pop8 pop16 four_on_floor swing brush bossa march waltz trap
   fill(part, beat0, beats, kind, vel)              kinds: toms snare crash
   taiko(part, beat0, bars, style, vel)             styles: matsuri (festival don-don-kara-ka), dodon (accents)
@@ -108,6 +108,9 @@ def bass(part, chords, style="root", lo="E1", hi="E3", vel=None, rng=None):
         elif style == "waltz":
             for k in np.arange(0, d, 3.0):
                 part.add(b + k, 0.9, r if int(k / 3) % 2 == 0 else fifth, vel)
+        elif style == "march":          # 2/4 march: a short note on every beat, root and fifth alternating
+            for j, k in enumerate(np.arange(0, d, 1.0)):
+                part.add(b + k, 0.6, r if j % 2 == 0 else fifth, vel - (0 if j % 2 == 0 else 8))
         elif style == "octaves":
             for j, k in enumerate(np.arange(0, d, 0.5)):
                 part.add(b + k, 0.45, r if j % 2 == 0 else r + 12, vel - (0 if j % 2 == 0 else 10))

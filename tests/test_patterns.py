@@ -53,12 +53,16 @@ def test_comp_divisi_rejects_broken_styles():
         pt.comp([s.part("a", "horn"), s.part("b", "horn")], ch, "arp", "C4", "C5")
 
 
-@pytest.mark.parametrize("style", ["root", "root5", "octaves", "walking", "pedal"])
+@pytest.mark.parametrize("style", ["root", "root5", "march", "octaves", "walking", "pedal"])
 def test_bass_styles(style):
     s, ch = song()
     p = s.part("b", "upright bass", role="bass")
     pt.bass(p, ch, style)
     assert p.notes and all(th.midi("E1") <= n.pitch <= th.midi("E3") + 12 for n in p.notes)
+    if style == "march":                                            # a short note on every beat, root on the chord change
+        assert sorted(n.beat for n in p.notes) == list(range(16)) and all(n.dur < 1 for n in p.notes)
+        for b, sym, d in ch:
+            assert next(n for n in p.notes if n.beat == b).pitch % 12 == th.parse_chord(sym)[0]
     if style == "walking":
         assert len(p.notes) == 16                                   # one note per beat
         downbeats = [n for n in p.notes if n.beat in (0, 4, 8, 10, 12)]

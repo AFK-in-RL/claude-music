@@ -10,7 +10,7 @@ that need either are rendered from the SoundFont instead (see library.py).
   render_part_sfz(score, part, total, sfz_path) -> stereo float32 [total x 2] at render.SR
   probe_keys(sfz_path, keys) -> {key: (rms dB, spectral centroid Hz)}   (one hit per key, for mapping checks)
 """
-import os, shutil, subprocess, tempfile
+import os, re, shutil, subprocess, tempfile
 import numpy as np, soundfile as sf, mido
 from musicears.paths import SOUNDS, WORK
 from .render import events, SR
@@ -45,12 +45,22 @@ def _midi(msgs, end_s, path):
     mf.save(path)
 
 
+DELAY_RANDOM = re.compile(rb"\bdelay_random\s*=\s*\S+")
+
+
 def prepared(sfz_path):
-    """A path sfizz can load. Some libraries (Karoryfer's, made for the ARIA/sforzando players) leave variables
-    such as $sample_dir to be defined by the player from an ARIA bank file (<Define name=... value=.../>); sfizz
-    does not read those files, finds no samples and renders silence. If such a bank file exists up to three
-    folders above the SFZ, write a wrapper next to the SFZ that #defines the variables and #includes it."""
-    import glob, re
+    """A path sfizz loads and renders correctly. When the SFZ needs either fix below, a rewritten copy is written
+    next to it as _musicears_<name> (same folder, so relative sample and #include paths still resolve):
+    - ARIA bank defines. Some libraries (Karoryfer's, made for the ARIA/sforzando players) leave variables such
+      as $sample_dir to be defined by the player from an ARIA bank file (<Define name=... value=.../>); sfizz
+      does not read those files, finds no samples and renders silence. If such a bank file exists up to three
+      folders above the SFZ, the copy #defines the variables first.
+    - delay_random removed. With regions that start after a random delay (Virtual Playing Orchestra uses
+      delay_random=0.012 in almost every patch, to imitate a player's timing), sfizz_render leaves some voices
+      sounding after their note-off: a bass trombone F3 rang on through a 30 s rest until the part's next
+      notes. Four notes reproduce it (dev/check_stuck_notes.py); without the opcode it does not happen. The
+      timing randomness is applied anyway by render.events (Part.humanize_ms), so nothing is lost."""
+    import glob
     d = os.path.dirname(os.path.abspath(sfz_path))
     defines = {}
     for up in range(4):
@@ -60,12 +70,17 @@ def prepared(sfz_path):
                 defines.setdefault(k, v)     # textual substitution into the SFZ: paths stay relative to the SFZ
         if defines:
             break
-    if not defines:
+    src = open(sfz_path, "rb").read()             # bytes: sample paths keep whatever encoding the library used
+    delayed = bool(DELAY_RANDOM.search(src))
+    if not defines and not delayed:
         return sfz_path
+    body = DELAY_RANDOM.sub(b"", src) if delayed else f'#include "{os.path.basename(sfz_path)}"\n'.encode("utf-8")
+    data = "".join(f"#define {k} {v}\n" for k, v in defines.items()).encode("utf-8") + body
     wrapper = os.path.join(d, "_musicears_" + os.path.basename(sfz_path))
-    text = "".join(f"#define {k} {v}\n" for k, v in defines.items()) + f'#include "{os.path.basename(sfz_path)}"\n'
-    if not os.path.exists(wrapper) or open(wrapper, encoding="utf-8").read() != text:
-        open(wrapper, "w", encoding="utf-8").write(text)
+    if not os.path.exists(wrapper) or open(wrapper, "rb").read() != data:
+        with open(wrapper + ".tmp", "wb") as f:
+            f.write(data)
+        os.replace(wrapper + ".tmp", wrapper)
     return wrapper
 
 

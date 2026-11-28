@@ -62,6 +62,13 @@ BEST = {
     "horn": ("sfz", VPO + "Brass/french-horn-SOLO-sustain.sfz", {"short": (VPO + "Brass/french-horn-SOLO-staccato.sfz", 0.41)}),
     "cornet": ("sfz", VPO + "Brass/trumpet-SOLO-sustain.sfz", {"short": (VPO + "Brass/trumpet-SOLO-staccato.sfz", 0.33)}),
     "brass section":("sfz", VPO + "Brass/all-brass-SEC-sustain.sfz", {"short": (VPO + "Brass/all-brass-SEC-staccato.sfz", 0.29)}),
+    "bass trombone": ("sfz", VPO + "Brass/bass-trombone-SOLO-sustain.sfz", {"short": (VPO + "Brass/bass-trombone-SOLO-staccato.sfz", 0.27)}),
+    "trumpets": ("sfz", VPO + "Brass/trumpet-SEC-sustain.sfz", {"short": (VPO + "Brass/trumpet-SEC-staccato.sfz", 0.29)}),
+    "horns": ("sfz", VPO + "Brass/french-horn-SEC-sustain.sfz", {"short": (VPO + "Brass/french-horn-SEC-staccato.sfz", 0.4)}),
+    "trombones": ("sfz", VPO + "Brass/trombone-SEC-sustain.sfz", {"short": (VPO + "Brass/trombone-SEC-staccato.sfz", 0.29)}),
+    "flutes": ("sfz", VPO + "Woodwinds/flute-SEC-sustain.sfz", {"short": (VPO + "Woodwinds/flute-SEC-staccato.sfz", 0.36)}),
+    "clarinets": ("sfz", VPO + "Woodwinds/clarinet-SEC-sustain.sfz", {"short": (VPO + "Woodwinds/clarinet-SEC-staccato.sfz", 0.34)}),
+    "timpani roll": ("sfz", VPO + "Percussion/timpani-roll.sfz"),
     "choir": ("sfz", VPO + "Vocals/choir-MIXED-sustain.sfz"),
     # jazz and pop (Karoryfer, CC0)
     # alto sax stays on the SoundFont: every Weresax program scored as a synthesizer, not a saxophone, on its own
@@ -84,9 +91,12 @@ BEST = {
     "power kit": ("sfz", "bigrusty/Programs/01-full.sfz", {"silent": [70, 77]}),
     "jazz kit": ("sfz", "virtuosity/Programs/02-full-kit.sfz", {"silent": [84]}),
     # orchestral percussion: VPO's concert bass drum, snare (alternating hands) and clash cymbals (piatti) are not
-    # laid out like General MIDI, so the score's keys are mapped (sample names per key read from the SFZ)
+    # laid out like General MIDI, so the score's keys are mapped (sample names per key read from the SFZ). Rolls
+    # and swells (envelopes from dev/probe_rolls.py): snare roll 57 steady while held; cymbal roll 60 and
+    # suspended-cymbal swells 65 / 67 are crescendos peaking about 1.5 s and 3.75 s after the note starts
     "orchestra kit": ("sfz", VPO + "Percussion/bassdrum-snare-cymbals.sfz",
-                      {"keymap": {36: 36, 35: 38, 38: 49, 40: 54, 57: 61, 49: 66, 59: 68, 52: 63}}),
+                      {"keymap": {36: 36, 35: 38, 38: 49, 40: 54, 57: 61, 49: 66, 59: 68, 52: 63,
+                                  89: 57, 90: 60, 91: 65, 92: 67}}),
     "brush kit":("sfz", "swirly/Programs/Full_kit.sfz", {"silent": [62, 67, 74, 75, 76, 77, 80, 81, 82, 83, 84]}),
     # Japanese
     # yukishami: keys 45-47 silent. pYIN and torchcrepe reported octave jumps on some keys, but the spectra show

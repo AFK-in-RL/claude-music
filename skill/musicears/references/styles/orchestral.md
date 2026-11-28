@@ -67,6 +67,14 @@ s.part("cymbals", "orchestra kit", role="perc").line(s.bar(17), "cymbals:4")
   light snare), final tutti. A hallmark of the Russian march is the lyrical low-brass counter-melody (baritone,
   tenor horn or trombone) in half notes and passing quarters against the final strophe.
 - Practical tops: cornet Bb5, trumpet C6, horn F5, tuba D4 (the sampled tuba's top keys are silent).
+- A massed parade band (Red Square style): section instruments (`trumpets`, `horns`, `trombones`), the tune
+  doubled by `clarinets` in unison and `flutes` (piccolo in the last strophe) an octave up; bass drum and
+  clash cymbals on every beat, strong-weak (the 2/4 step); tuba `pt.bass(..., "march")` on every beat and horn
+  after-beats on the eighth off-beats; a drum-corps opening (two snare sounds, `concert_snare` and `snare2`, on
+  two parts); `snare_roll` plus a `cymbal_swell` timed to peak on each section's downbeat; `s.reverb_rt60 = 2.6`
+  and sends around 0.35-0.4. A track shared by a loud strophe and a soft trio needs a lower `level` (the mix
+  balances its whole-piece loudness); measure the melody level per section and aim for a rising arc with a
+  softer trio.
 
 ## Mixing
 

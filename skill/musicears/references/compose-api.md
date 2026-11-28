@@ -80,7 +80,7 @@ pt.comp([hn1, hn2, hn3], chords, "offbeat", "Bb3", "Bb4")
     # divisi: one chord note per one-note part (brass, winds, solo strings), top voice in the first part,
     # no crossing; styles pad block waltz offbeat oompah charleston stabs
 pt.bass(part, chords, style, lo="E1", hi="E3", vel=None, rng=None)
-    # root root5 waltz walking octaves pedal
+    # root root5 march waltz walking octaves pedal  (march: short root/fifth on every beat, the 2/4 march tuba)
 pt.groove(part, beat0, bars, style, vel=None, meter=4)
     # rock pop8 pop16 four_on_floor swing brush bossa march trap (meter=3: waltz)
 pt.fill(part, beat0, beats=1.0, kind="toms")   # toms snare crash
@@ -113,8 +113,10 @@ xylophone, tubular bells, steel drums, kalimba. Guitars and basses: nylon guitar
 clean guitar, muted guitar, overdrive guitar, distortion guitar, banjo, upright bass, electric bass, picked bass,
 fretless bass, slap bass, synth bass, synth bass 2. Strings: violin, viola, cello, contrabass (soloists),
 violins, violins 2, violas, cellos, basses (sections; may divide into chords), strings (whole section),
-slow strings, tremolo strings, pizzicato strings, harp, timpani. Voices: choir, voice oohs, synth voice.
-Brass: trumpet, cornet (trumpet samples, range to Bb5), muted trumpet, trombone, horn, tuba, brass section, synth brass.
+slow strings, tremolo strings, pizzicato strings, harp, timpani, timpani roll (held notes are rolls). Voices: choir,
+voice oohs, synth voice. Brass: trumpet, cornet (trumpet samples, range to Bb5), muted trumpet, trombone, bass
+trombone, horn, tuba, brass section, synth brass; sections trumpets, horns, trombones (and flutes, clarinets in the
+winds): several players, so one part may hold a chord.
 Brass, winds and solo strings are one-note instruments: the check reports two notes at once in one part as an
 error, so write chords for them as divisi (several parts, `pt.comp([...])`). Reeds and pipes: soprano sax,
 alto sax, tenor sax, baritone sax, oboe, english horn, bassoon, clarinet, piccolo, flute, recorder, pan flute,
@@ -158,13 +160,23 @@ agogo_lo cabasa maracas guiro claves wood_hi wood_lo triangle triangle_mute shak
 kit adds bass_drum concert_snare cymbals suspended timp_lo timp_hi. In the `best` sound set the orchestra kit
 plays Virtual Playing Orchestra's concert bass drum, snare and clash cymbals for bass_drum/kick, kick2,
 concert_snare/snare, snare2, cymbals/crash2, crash, suspended and china; any other drum name sends the whole
-part to the SoundFont (use the `timpani` instrument for timpani).
+part to the SoundFont (use the `timpani` instrument for timpani). Held notes on the orchestra kit: `snare_roll`
+(a roll as long as the note), `cymbal_roll`, `cymbal_swell` and `cymbal_swell_long` (suspended-cymbal crescendos
+that peak about 1.5 s and 3.75 s after they start: start them that long before the downbeat they lead into);
+`bass_drum2` is a second, deeper bass drum. Put rolls on a part of their own to shape them with `dyn`.
 
 ## Mixing roles
 
 Gains are solved so each part's loudness sits this many LU below the melody: melody 0, counter -4, harmony -8,
 pad -10, bass -6, drums -5, perc -9, fx -12. Override with `level=`. Several melody parts share the reference.
-Dynamics you write (velocities, `dyn`) are kept: each part gets one fixed gain.
+Dynamics you write (velocities, `dyn`) are kept: each part gets one fixed gain. That gain comes from the part's
+loudness over the whole piece, so a part that is soft in one section and loud in another is balanced by the
+average: give a part that plays only in a soft section (a trio obbligato) a lower `level`, and check section
+levels when one track carries both a loud and a soft section.
+Reverb: `s.reverb_rt60` (seconds, default 1.8; 1.0-1.5 room, 1.8-2.2 hall, 2.5-3 a large church or an open
+square) and `Part.reverb` (send, default 0.25).
+MIDI export: every part gets its own channel; past 15 pitched parts (and for each drum part after the first)
+further MIDI ports are used, named by a port meta event in each track.
 
 ## Build and verify outputs
 

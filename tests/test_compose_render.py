@@ -41,6 +41,27 @@ def test_midi_roundtrip(tmp_path):
     assert any(m.type == "time_signature" and m.numerator == 4 for m in mf.tracks[0])
 
 
+def test_midi_many_parts_get_their_own_channels(tmp_path):
+    """A massed band: 20 pitched parts and 3 drum parts. Each part's track has its own (port, channel), so the
+    CC11 curves of different parts never share a channel."""
+    s = Score("band", bpm=120, meter=(4, 4), seed=1)
+    for i in range(20):
+        p = s.part(f"p{i}", "trumpet"); p.line(0, "C5:1"); p.dyn(0, 1, "p", "f")
+    for i in range(3):
+        s.part(f"d{i}", "orchestra kit", role="drums").line(0, "bass_drum:1")
+    path = tmp_path / "band.mid"
+    write_midi(s, str(path))
+    seen = set()
+    for tr in mido.MidiFile(str(path)).tracks[1:]:
+        port = next(m.port for m in tr if m.type == "midi_port")
+        chans = {m.channel for m in tr if not m.is_meta}
+        assert len(chans) == 1
+        key = (port, chans.pop())
+        assert key not in seen, key
+        seen.add(key)
+    assert len(seen) == 23 and sum(1 for _, c in seen if c == 9) == 3
+
+
 def test_swing_map():
     assert swing_beat(1.5, 2 / 3) == pytest.approx(1 + 2 / 3) and swing_beat(2.0, 2 / 3) == pytest.approx(2.0)
     assert swing_beat(1.25, 2 / 3) == pytest.approx(1 + 1 / 3)

@@ -67,7 +67,8 @@ def mix(score, stems, sr, reverb_wet=0.9):
             mono = y.mean(axis=1)
             st = np.c_[mono * np.cos(th), mono * np.sin(th)] * g
         dry += st; send += st * p.reverb
-    ir = reverb_ir(sr)
+    rt60 = float(getattr(score, "reverb_rt60", 1.8))
+    ir = reverb_ir(sr, rt60=rt60, length=max(3.0, 1.5 * rt60))
     wet = np.c_[ss.fftconvolve(send[:, 0], ir[:, 0])[:n], ss.fftconvolve(send[:, 1], ir[:, 1])[:n]]
     out = dry + reverb_wet * wet
     b, a = ss.butter(2, 30 / (sr / 2), "high")

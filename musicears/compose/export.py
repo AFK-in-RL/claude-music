@@ -1,6 +1,11 @@
 """Standard MIDI file export (type 1): conductor track with tempo (ramps stepped every 1/8 beat), meter and key;
 one track per part with patch changes, CC11 curves, pitch-bend scoops/falls and notes. Swing and humanize are
-applied exactly as in rendering, so the MIDI matches the audio."""
+applied exactly as in rendering, so the MIDI matches the audio.
+
+Every part gets a channel of its own, so its patch, expression (CC11) and bends never act on another part: 15
+pitched channels (all but 10) and the drum channel 10 per MIDI port. Parts beyond that, and every drum part after
+the first, go to further ports, named by a MIDI-port meta event at the start of their track (the standard way
+to address more than 16 channels in one file; DAWs map each port to its own set of channels)."""
 import mido
 import numpy as np
 from .render import events, SR
@@ -49,14 +54,19 @@ def write_midi(score, path):
     secs = np.array([score.sec(b) for b in grid])
     to_tick = lambda smp: int(round(np.interp(smp / SR, secs, grid) * TPB))
     chans = [c for c in range(16) if c != 9]
+    n_pitched = n_drums = 0
     for p in score.parts.values():
         if not p.notes:
             continue
-        ch = 9 if p.instrument.drums else chans.pop(0) if chans else None
-        if ch is None:
-            raise ValueError("more than 15 pitched parts: merge parts or export fewer")
+        if p.instrument.drums:
+            port, ch = n_drums, 9; n_drums += 1
+        else:
+            port, i = divmod(n_pitched, len(chans)); ch = chans[i]; n_pitched += 1
+        if port > 127:
+            raise ValueError("more than 128 MIDI ports needed")
         tr = mido.MidiTrack(); mf.tracks.append(tr)
         tr.append(mido.MetaMessage("track_name", name=p.name, time=0))
+        tr.append(mido.MetaMessage("midi_port", port=port, time=0))
         msgs = [(0, mido.Message("program_change", channel=ch, program=p.instrument.program))]
         ev, rng_semi = events(score, p)
         for smp, _, kind, a, b in ev:

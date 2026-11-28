@@ -39,7 +39,8 @@ def test_out_of_range_and_silent_keys_fall_back():
 def test_keymap_covers_orchestral_drums_and_rejects_unmapped_keys():
     keymap = library.BEST["orchestra kit"][2]["keymap"]
     kit = REGISTRY["orchestra kit"]
-    for name in ("bass_drum", "concert_snare", "cymbals", "suspended"):
+    for name in ("bass_drum", "bass_drum2", "concert_snare", "cymbals", "suspended", "snare_roll", "cymbal_roll",
+                 "cymbal_swell", "cymbal_swell_long"):
         assert kit.drum_key(name) in keymap, name
     s, p = one_part("orchestra kit", [(0, 1, 38), (1, 1, 42)])        # 42 (closed hi-hat) is not in the kit
     with pytest.raises(sfz.SfzUnsupported, match="key map"):
@@ -57,6 +58,19 @@ def test_aria_bank_defines_are_wrapped(tmp_path):
     plain = tmp_path / "Plain"; plain.mkdir()
     (plain / "x.sfz").write_text("<region> sample=a.wav\n")
     assert sfz.prepared(str(plain / "x.sfz")) == str(plain / "x.sfz")                    # nothing to define
+
+
+def test_delay_random_is_removed(tmp_path):
+    """sfizz leaves voices of delay_random regions sounding after note-off (dev/check_stuck_notes.py): the
+    copy sfizz gets has the opcode removed and everything else byte for byte, including non-UTF-8 paths."""
+    d = tmp_path / "Brass"; d.mkdir()
+    src = b"<group>\npitch_random=12 delay_random=0.012\nampeg_release=0.6\n<region> sample=..\\libs\\Posa\xfane.wav key=60\n"
+    (d / "tbn.sfz").write_bytes(src)
+    w = sfz.prepared(str(d / "tbn.sfz"))
+    assert os.path.dirname(w) == str(d) and os.path.basename(w) == "_musicears_tbn.sfz"   # paths still resolve
+    out = open(w, "rb").read()
+    assert b"delay_random" not in out and out == src.replace(b"delay_random=0.012", b"")
+    assert sfz.prepared(str(d / "tbn.sfz")) == w and open(w, "rb").read() == out           # idempotent
 
 
 def test_midi_is_millisecond_accurate(tmp_path):
