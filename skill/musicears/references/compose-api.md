@@ -76,6 +76,9 @@ Chord qualities: (none)=major, m, 5, 6, m6, 6/9, 7, maj7, m7, mmaj7, m7b5, dim, 
 from musicears.compose import patterns as pt
 pt.comp(part, chords, style, lo="E3", hi="A4", vel=None, voices=None)
     # block pad arp arp_updown alberti waltz offbeat oompah strum charleston stabs
+pt.comp([hn1, hn2, hn3], chords, "offbeat", "Bb3", "Bb4")
+    # divisi: one chord note per one-note part (brass, winds, solo strings), top voice in the first part,
+    # no crossing; styles pad block waltz offbeat oompah charleston stabs
 pt.bass(part, chords, style, lo="E1", hi="E3", vel=None, rng=None)
     # root root5 waltz walking octaves pedal
 pt.groove(part, beat0, bars, style, vel=None, meter=4)
@@ -111,7 +114,9 @@ clean guitar, muted guitar, overdrive guitar, distortion guitar, banjo, upright 
 fretless bass, slap bass, synth bass, synth bass 2. Strings: violin, viola, cello, contrabass (soloists),
 violins, violins 2, violas, cellos, basses (sections; may divide into chords), strings (whole section),
 slow strings, tremolo strings, pizzicato strings, harp, timpani. Voices: choir, voice oohs, synth voice.
-Brass: trumpet, muted trumpet, trombone, horn, tuba, brass section, synth brass. Reeds and pipes: soprano sax,
+Brass: trumpet, cornet (trumpet samples, range to Bb5), muted trumpet, trombone, horn, tuba, brass section, synth brass.
+Brass, winds and solo strings are one-note instruments: the check reports two notes at once in one part as an
+error, so write chords for them as divisi (several parts, `pt.comp([...])`). Reeds and pipes: soprano sax,
 alto sax, tenor sax, baritone sax, oboe, english horn, bassoon, clarinet, piccolo, flute, recorder, pan flute,
 shakuhachi, whistle, ocarina. Synths: square lead, saw lead, warm pad, poly pad, choir pad, halo pad, sweep pad.
 Japanese and world: shamisen, koto, shinobue (piccolo colour), taiko, woodblock, sitar.
@@ -150,7 +155,10 @@ everything. The table is musicears/compose/library.py.
 Drum names: kick kick2 snare snare2 rim clap hh hho pedal crash crash2 ride bell splash china tom1 tom2 tom3
 tom4 floor floor2 tamb cowbell bongo_hi bongo_lo conga_mute conga_hi conga_lo timbale_hi timbale_lo agogo_hi
 agogo_lo cabasa maracas guiro claves wood_hi wood_lo triangle triangle_mute shaker sleigh chimes; the orchestra
-kit adds bass_drum concert_snare cymbals suspended timp_lo timp_hi.
+kit adds bass_drum concert_snare cymbals suspended timp_lo timp_hi. In the `best` sound set the orchestra kit
+plays Virtual Playing Orchestra's concert bass drum, snare and clash cymbals for bass_drum/kick, kick2,
+concert_snare/snare, snare2, cymbals/crash2, crash, suspended and china; any other drum name sends the whole
+part to the SoundFont (use the `timpani` instrument for timpani).
 
 ## Mixing roles
 

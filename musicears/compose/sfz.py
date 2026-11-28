@@ -85,11 +85,17 @@ def _render(sfz_path, mid, total):
     return np.ascontiguousarray(y[:, :2])
 
 
-def render_part_sfz(score, part, total, sfz_path, transpose=0, lo=0, hi=127, silent=(), short=None):
+def render_part_sfz(score, part, total, sfz_path, transpose=0, lo=0, hi=127, silent=(), short=None, keymap=None):
     """transpose: semitones added to every key sent (a library mapped at written pitch); lo/hi: the library's
     usable sounding range; silent: keys the library does not play (drum kits). Notes outside the range or on a
     silent key raise SfzUnsupported, so the part falls back to the SoundFont. short: (staccato SFZ, seconds):
-    notes sounding no longer than that are played from the staccato patch (offline articulation switching)."""
+    notes sounding no longer than that are played from the staccato patch (offline articulation switching).
+    keymap: {score key: library key} for percussion libraries laid out differently from General MIDI; a key it
+    does not list raises SfzUnsupported."""
+    if keymap:
+        miss = sorted({n.pitch for n in part.notes if n.pitch not in keymap})
+        if miss:
+            raise SfzUnsupported(f"{part.name}: keys {miss[:6]} have no sound in this library's key map")
     if part.programs:
         raise SfzUnsupported(f"{part.name}: patch changes need the SoundFont renderer")
     out_of = sorted({n.pitch for n in part.notes if not lo <= n.pitch <= hi})
@@ -116,6 +122,8 @@ def render_part_sfz(score, part, total, sfz_path, transpose=0, lo=0, hi=127, sil
     for i, (smp, _, kind, a, b) in enumerate(ev):
         t = smp / SR
         dest = short_msgs if is_short.get(i) else long_msgs
+        if kind in ("on", "off") and keymap:
+            a = keymap[int(a)]
         if kind == "on":
             dest.append((t, mido.Message("note_on", note=int(a) + transpose, velocity=int(b))))
         elif kind == "off":

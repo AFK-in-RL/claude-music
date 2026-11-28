@@ -42,6 +42,15 @@ def test_to_text_bar_lines_and_ties():
     assert ml.spell(61, sc("D minor")) == "C#4"                             # raised leading tone, not Db
     assert ml.spell(70, sc("D minor")) == "Bb4" and ml.spell(66, sc("C major")) == "F#4"
     assert ml.spell(63, sc("C major")) == "Eb4"                             # lowered degree (E is in the scale)
+    assert ml.spell(70, sc("G minyo")) == "Bb4" and ml.spell(66, sc("E minor")) == "F#4"   # signature decides
+    assert ml.spell(61, sc("A major")) == "C#4" and ml.spell(70, sc("Eb major")) == "Bb4"
+    assert ml.spell(63, sc("G minyo")) == "Eb4" and ml.spell(66, sc("G minyo")) == "F#4"   # flat key; leading tone
+    assert ml.spell(70, sc("G major")) == "Bb4"                                          # borrowed b3 in a sharp key
+
+
+def test_parse_joins_ties():
+    assert ml.parse("C5:.5:~ | C5:4:~ | C5:.5 D5:1") == [(72, 5.0), (74, 1.0)]
+    assert ml.parse("C5:1:~ D5:1") == [(72, 1.0), (74, 1.0)]                # a tie to another pitch is ignored
 
 
 def test_fit_harmony_raises_scale_steps_to_chromatic_chord_tones():

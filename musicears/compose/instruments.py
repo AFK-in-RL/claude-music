@@ -68,6 +68,8 @@ REGISTRY = {i.name: i for i in [
     _i("orchestra hit", 55, 36, 84, "fx"),
     # brass
     _i("trumpet", 56, 54, 84, "brass", mono=True), _i("trombone", 57, 40, 74, "brass", mono=True),
+    # no cornet samples exist here: the cornet part is a separate line with the trumpet's sound and range
+    _i("cornet", 56, 54, 82, "brass", mono=True),
     _i("tuba", 58, 26, 65, "brass", mono=True), _i("muted trumpet", 59, 54, 82, "brass", mono=True),
     _i("horn", 60, 41, 77, "brass", mono=True), _i("brass section", 61, 41, 84, "brass"),
     _i("synth brass", 62, 36, 84, "synth"),

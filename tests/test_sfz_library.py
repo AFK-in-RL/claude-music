@@ -36,6 +36,16 @@ def test_out_of_range_and_silent_keys_fall_back():
         sfz.render_part_sfz(s, p, 44100, "unused.sfz", silent=[75])
 
 
+def test_keymap_covers_orchestral_drums_and_rejects_unmapped_keys():
+    keymap = library.BEST["orchestra kit"][2]["keymap"]
+    kit = REGISTRY["orchestra kit"]
+    for name in ("bass_drum", "concert_snare", "cymbals", "suspended"):
+        assert kit.drum_key(name) in keymap, name
+    s, p = one_part("orchestra kit", [(0, 1, 38), (1, 1, 42)])        # 42 (closed hi-hat) is not in the kit
+    with pytest.raises(sfz.SfzUnsupported, match="key map"):
+        sfz.render_part_sfz(s, p, 44100, "unused.sfz", keymap=keymap)
+
+
 def test_aria_bank_defines_are_wrapped(tmp_path):
     prog = tmp_path / "Lib" / "Programs"; prog.mkdir(parents=True)
     (tmp_path / "Lib" / "Lib.bank.xml").write_text('<AriaBank><Define name="$sample_dir" value="../Samples"/></AriaBank>')

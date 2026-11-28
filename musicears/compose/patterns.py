@@ -2,7 +2,7 @@
 Score.chords() ([(beat, symbol, beats), ...]) and voices chords with smooth voice leading.
 
   comp(part, chords, style, lo, hi, vel, voices)   styles: block pad arp arp_updown alberti waltz offbeat oompah strum
-                                                   charleston stabs
+                                                   charleston stabs; part may be a list of one-note parts (divisi)
   bass(part, chords, style, lo, hi, vel, rng)      styles: root root5 waltz walking octaves pedal
   groove(part, beat0, bars, style, vel, meter)     styles: rock pop8 pop16 four_on_floor swing brush bossa march waltz trap
   fill(part, beat0, beats, kind, vel)              kinds: toms snare crash
@@ -20,52 +20,76 @@ def _voiced(chords, lo, hi, voices, root_position=False):
     return out
 
 
+DIVISI_STYLES = ("pad", "block", "waltz", "offbeat", "oompah", "charleston", "stabs")
+
+
 def comp(part, chords, style="block", lo="E3", hi="A4", vel=None, voices=None):
+    """part: one Part, or a list of one-note parts (brass or wind divisi, e.g. [horn 1, horn 2, horn 3]). With a
+    list each chord is voiced in len(parts) voices and the top voice goes to the first part, so no part plays two
+    notes at once and the voices never cross; a chord with fewer notes than parts doubles its root below."""
+    if isinstance(part, (list, tuple)):
+        parts = list(part)
+        if style not in DIVISI_STYLES:
+            raise ValueError(f"comp style {style!r} cannot be divided between parts (divisi styles: {', '.join(DIVISI_STYLES)})")
+        vel = vel or parts[0].vel
+        for b, sym, d, v in _voiced(chords, lo, hi, len(parts)):
+            v = sorted(v)
+            while len(v) < len(parts):
+                r = th.parse_chord(sym)[0]
+                v.insert(0, max(q for q in range(v[0] - 12, v[0]) if q % 12 == r))
+            for p, n in zip(parts, sorted(v, reverse=True)):
+                _comp_chord(p, style, b, d, [n], vel)
+        return
     vel = vel or part.vel
     for b, sym, d, v in _voiced(chords, lo, hi, voices):
-        if style == "pad":
-            for n in v: part.add(b, d, n, vel - 6, sound=1.0)
-        elif style == "block":
-            for k in np.arange(0, d, 1.0):
-                for n in v: part.add(b + k, 0.9, n, vel if k == 0 else vel - 8)
-        elif style in ("arp", "arp_updown"):
-            seq = v + [v[0] + 12]
-            order = list(range(len(seq))) + (list(range(len(seq) - 2, 0, -1)) if style == "arp_updown" else [])
-            for i, k in enumerate(np.arange(0, d, 0.5)):
-                part.add(b + k, 0.5, seq[order[i % len(order)]], vel - (0 if i % 2 == 0 else 8), sound=0.9)
-        elif style == "alberti":
-            lo_n, mid, top = v[0], v[len(v) // 2], v[-1]
-            for i, k in enumerate(np.arange(0, d, 0.5)):
-                part.add(b + k, 0.5, [lo_n, top, mid, top][i % 4], vel - (0 if i % 4 == 0 else 10), sound=0.9)
-        elif style == "waltz":          # chords on beats 2 and 3 of each 3-beat bar (bass plays beat 1)
-            for k in np.arange(0, d, 3.0):
-                for kk in (1, 2):
-                    if k + kk < d:
-                        for n in v: part.add(b + k + kk, 0.8, n, vel - 6)
-        elif style == "offbeat":
-            for k in np.arange(0.5, d, 1.0):
-                for n in v: part.add(b + k, 0.45, n, vel - 4)
-        elif style == "oompah":         # chords on beats 2 and 4 (bass/tuba on 1 and 3)
-            for k in np.arange(1.0, d, 2.0):
-                for n in v: part.add(b + k, 0.6, n, vel - 2)
-        elif style == "strum":          # guitar-like: chord spread upward over ~30 ms per beat-pair
-            for k in np.arange(0, d, 1.0):
-                down = int(k) % 2 == 0
-                ns = v if down else v[::-1]
-                for i, n in enumerate(ns):
-                    part.add(b + k + i * 0.03, 0.9 - i * 0.03, n, vel - (0 if down else 12))
-        elif style == "charleston":     # jazz comping: beat 1 and the 'and' of 2 in each 4-beat span
-            for k in np.arange(0, d, 4.0):
-                for off, dur in ((0, 0.5), (1.5, 0.4)):
-                    if k + off < d:
-                        for n in v: part.add(b + k + off, dur, n, vel - (0 if off == 0 else 4))
-        elif style == "stabs":          # pop: syncopated eighths (1, 1.5-rest, 2.5, 3.5) per 4 beats
-            for k in np.arange(0, d, 4.0):
-                for off in (0, 1.5, 2.5, 3.5):
-                    if k + off < d:
-                        for n in v: part.add(b + k + off, 0.35, n, vel - (0 if off == 0 else 6))
-        else:
-            raise ValueError(f"unknown comp style {style!r}")
+        _comp_chord(part, style, b, d, v, vel)
+
+
+def _comp_chord(part, style, b, d, v, vel):
+    """One chord v (MIDI notes) lasting d beats from beat b in the given comp style."""
+    if style == "pad":
+        for n in v: part.add(b, d, n, vel - 6, sound=1.0)
+    elif style == "block":
+        for k in np.arange(0, d, 1.0):
+            for n in v: part.add(b + k, 0.9, n, vel if k == 0 else vel - 8)
+    elif style in ("arp", "arp_updown"):
+        seq = v + [v[0] + 12]
+        order = list(range(len(seq))) + (list(range(len(seq) - 2, 0, -1)) if style == "arp_updown" else [])
+        for i, k in enumerate(np.arange(0, d, 0.5)):
+            part.add(b + k, 0.5, seq[order[i % len(order)]], vel - (0 if i % 2 == 0 else 8), sound=0.9)
+    elif style == "alberti":
+        lo_n, mid, top = v[0], v[len(v) // 2], v[-1]
+        for i, k in enumerate(np.arange(0, d, 0.5)):
+            part.add(b + k, 0.5, [lo_n, top, mid, top][i % 4], vel - (0 if i % 4 == 0 else 10), sound=0.9)
+    elif style == "waltz":          # chords on beats 2 and 3 of each 3-beat bar (bass plays beat 1)
+        for k in np.arange(0, d, 3.0):
+            for kk in (1, 2):
+                if k + kk < d:
+                    for n in v: part.add(b + k + kk, 0.8, n, vel - 6)
+    elif style == "offbeat":
+        for k in np.arange(0.5, d, 1.0):
+            for n in v: part.add(b + k, 0.45, n, vel - 4)
+    elif style == "oompah":         # chords on beats 2 and 4 (bass/tuba on 1 and 3)
+        for k in np.arange(1.0, d, 2.0):
+            for n in v: part.add(b + k, 0.6, n, vel - 2)
+    elif style == "strum":          # guitar-like: chord spread upward over ~30 ms per beat-pair
+        for k in np.arange(0, d, 1.0):
+            down = int(k) % 2 == 0
+            ns = v if down else v[::-1]
+            for i, n in enumerate(ns):
+                part.add(b + k + i * 0.03, 0.9 - i * 0.03, n, vel - (0 if down else 12))
+    elif style == "charleston":     # jazz comping: beat 1 and the 'and' of 2 in each 4-beat span
+        for k in np.arange(0, d, 4.0):
+            for off, dur in ((0, 0.5), (1.5, 0.4)):
+                if k + off < d:
+                    for n in v: part.add(b + k + off, dur, n, vel - (0 if off == 0 else 4))
+    elif style == "stabs":          # pop: syncopated eighths (1, 1.5-rest, 2.5, 3.5) per 4 beats
+        for k in np.arange(0, d, 4.0):
+            for off in (0, 1.5, 2.5, 3.5):
+                if k + off < d:
+                    for n in v: part.add(b + k + off, 0.35, n, vel - (0 if off == 0 else 6))
+    else:
+        raise ValueError(f"unknown comp style {style!r}")
 
 
 def bass(part, chords, style="root", lo="E1", hi="E3", vel=None, rng=None):

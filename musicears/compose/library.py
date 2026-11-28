@@ -8,6 +8,7 @@ the General MIDI note), dev/check_latency.py (attack delay), dev/measure_short.p
   transpose  semitones added to every key sent (libraries mapped at written pitch)
   lo, hi     the usable sounding range
   silent     drum keys the kit does not play
+  keymap     {score key: library key} for percussion libraries laid out differently from General MIDI
   short      (staccato patch, seconds): notes sounding no longer than this use the staccato patch
              (its own sample length, dev/measure_short.py); sustain patches swell slowly (the solo violin
              peaks 1.3 s after the note starts), so short notes on them come out weak and blurred
@@ -59,7 +60,8 @@ BEST = {
     "trombone": ("sfz", VPO + "Brass/trombone-SOLO-sustain.sfz", {"short": (VPO + "Brass/trombone-SOLO-staccato.sfz", 0.28)}),
     "tuba": ("sfz", VPO + "Brass/tuba-SOLO-sustain.sfz", {"hi": 62, "short": (VPO + "Brass/tuba-SOLO-staccato.sfz", 0.44)}),                # top keys silent
     "horn": ("sfz", VPO + "Brass/french-horn-SOLO-sustain.sfz", {"short": (VPO + "Brass/french-horn-SOLO-staccato.sfz", 0.41)}),
-    "brass section": ("sfz", VPO + "Brass/all-brass-SEC-sustain.sfz", {"short": (VPO + "Brass/all-brass-SEC-staccato.sfz", 0.29)}),
+    "cornet": ("sfz", VPO + "Brass/trumpet-SOLO-sustain.sfz", {"short": (VPO + "Brass/trumpet-SOLO-staccato.sfz", 0.33)}),
+    "brass section":("sfz", VPO + "Brass/all-brass-SEC-sustain.sfz", {"short": (VPO + "Brass/all-brass-SEC-staccato.sfz", 0.29)}),
     "choir": ("sfz", VPO + "Vocals/choir-MIXED-sustain.sfz"),
     # jazz and pop (Karoryfer, CC0)
     # alto sax stays on the SoundFont: every Weresax program scored as a synthesizer, not a saxophone, on its own
@@ -81,7 +83,11 @@ BEST = {
     "room kit": ("sfz", "bigrusty/Programs/01-full.sfz", {"silent": [70, 77]}),
     "power kit": ("sfz", "bigrusty/Programs/01-full.sfz", {"silent": [70, 77]}),
     "jazz kit": ("sfz", "virtuosity/Programs/02-full-kit.sfz", {"silent": [84]}),
-    "brush kit": ("sfz", "swirly/Programs/Full_kit.sfz", {"silent": [62, 67, 74, 75, 76, 77, 80, 81, 82, 83, 84]}),
+    # orchestral percussion: VPO's concert bass drum, snare (alternating hands) and clash cymbals (piatti) are not
+    # laid out like General MIDI, so the score's keys are mapped (sample names per key read from the SFZ)
+    "orchestra kit": ("sfz", VPO + "Percussion/bassdrum-snare-cymbals.sfz",
+                      {"keymap": {36: 36, 35: 38, 38: 49, 40: 54, 57: 61, 49: 66, 59: 68, 52: 63}}),
+    "brush kit":("sfz", "swirly/Programs/Full_kit.sfz", {"silent": [62, 67, 74, 75, 76, 77, 80, 81, 82, 83, 84]}),
     # Japanese
     # yukishami: keys 45-47 silent. pYIN and torchcrepe reported octave jumps on some keys, but the spectra show
     # the nominal fundamental present on every key (weak below E4: the 2nd-4th harmonics dominate, as on a real

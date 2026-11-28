@@ -22,16 +22,23 @@ _FLAT_MINOR = {"D", "G", "C", "F", "Bb", "Eb", "Ab"}
 
 
 def parse(text):
-    out = []
+    """Note text -> motif. Ties (modifier ~) join a note with the next note of the same pitch."""
+    out, tied = [], False
     for tok in text.split():
         if tok == "|":
             continue
-        ps, ds = tok.split(":")[:2]
+        parts = tok.split(":")
+        ps, ds, mods = parts[0], parts[1], "".join(parts[2:])
         d = float(Fraction(ds))
         if ps.lower() == "r":
-            out.append((None, d))
+            out.append((None, d)); tied = False
+            continue
+        p = max(th.midi(q) for q in ps.split("+"))
+        if tied and out and out[-1][0] == p:
+            out[-1] = (p, out[-1][1] + d)
         else:
-            out.append((max(th.midi(p) for p in ps.split("+")), d))
+            out.append((p, d))
+        tied = "~" in mods
     return out
 
 
@@ -45,21 +52,39 @@ def key_at(score, beat):
 
 
 def _flats(score, beat):
+    """Flat or sharp spelling for the key at `beat`: the major key signature (up to 7 sharps or flats) whose scale
+    contains every note of this scale with the fewest accidentals decides (G min'yo G Bb C D F fits F major:
+    flats; E minor fits G major: sharps). Scales no signature contains (harmonic minor, blues) fall back to
+    the tonic: flat tonics and the usual flat minor keys."""
     k = [s for b, s in score.key_pts if b <= beat + 1e-9][-1]
     tonic, _, scale = k.partition(" ")
-    return "b" in tonic[1:] or (tonic in _FLAT_MAJOR and scale.strip() == "major") or \
-        (tonic in _FLAT_MINOR and scale.strip() in ("minor", "harmonic_minor", "melodic_minor", "dorian"))
+    scale = scale.strip().replace(" ", "_") or "major"
+    t = th.pc_of(tonic)
+    pcs = {(t + i) % 12 for i in th.SCALES.get(scale, th.SCALES["major"])}
+    best = None
+    for n in range(-7, 8):                         # n sharps (negative: flats); tonic of that major key
+        maj = {(7 * n + i) % 12 for i in th.SCALES["major"]}
+        if pcs <= maj and (best is None or abs(n) < abs(best)):
+            best = n
+    if best is not None and best != 0:
+        return best < 0
+    return "b" in tonic[1:] or (tonic in _FLAT_MAJOR and scale == "major") or \
+        (tonic in _FLAT_MINOR and scale in ("minor", "harmonic_minor", "melodic_minor", "dorian"))
 
 
 def spell(p, score, beat=0.0):
-    """Note name in the key at `beat`: scale notes with the key's accidentals (flats in flat keys); a note outside
-    the scale as a raised degree (sharp) when only the note a semitone below is in the scale (C# in D minor), as a
-    lowered one when only the note above is; when both are, the borrowed degrees b2, b3, b6, b7 are flats (Eb in
-    C major) and the rest sharps (F# in C major)."""
+    """Note name in the key at `beat`: scale notes with the key signature's accidentals. A note outside the scale:
+    in a flat key a flat (Eb in G min'yo), except the leading tone a semitone below the tonic (C# in D minor);
+    otherwise a raised degree (sharp) when only the note a semitone below is in the scale, a lowered one when
+    only the note above is, and when both are, the borrowed degrees b2, b3, b6, b7 as flats (Eb in C major) and
+    the rest as sharps (F# in C major)."""
     t, name = key_at(score, beat)
     pcs = {(t + i) % 12 for i in th.SCALES[name]}
+    flats = _flats(score, beat)
     if p % 12 in pcs:
-        return th.name(p, flats=_flats(score, beat))
+        return th.name(p, flats=flats)
+    if flats:                           # flat keys: chromatic notes as flats (Eb in G min'yo), the leading tone sharp
+        return th.name(p, flats=(p - t) % 12 != 11)
     below, above = (p - 1) % 12 in pcs, (p + 1) % 12 in pcs
     if below and above:                 # both readings possible: borrowed b2 b3 b6 b7 as flats, #4 and others sharp
         return th.name(p, flats=(p - t) % 12 in (1, 3, 8, 10))

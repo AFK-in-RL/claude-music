@@ -89,12 +89,11 @@ def quantise(on_b, grid_of):
     return round(on_b * grid_of) / grid_of
 
 
-def main():
-    a = sys.argv[1:]
-    d = a[0]
-    opt = lambda k, f=str, dflt=None: f(a[a.index(k) + 1]) if k in a else dflt
-    source, t0, t1, key = opt("--source"), opt("--from", float, 0.0), opt("--to", float, 1e9), opt("--key")
-    meter_opt, cls = opt("--meter", int), opt("--class")
+def extract(d, t0=0.0, t1=1e9, source=None, cls=None, meter_opt=None):
+    """The melody between t0 and t1 s as quantised events [[onset beat, end beat, midi]] on the regularised
+    beat grid, beats counted from the first tracked downbeat. Returns a dict with the events ('notes'), the
+    grid ('beat_times'), 'first' (beat index of the first downbeat), 'meter', 'irregular', 'source', and
+    'to_beat' (seconds -> beat on the same scale)."""
     bt = json.load(open(os.path.join(d, "beats.json")))
     rb = regular_beats(np.array(bt["beats"]))
     idx = np.arange(len(rb), dtype=float)
@@ -118,8 +117,6 @@ def main():
     line = [x for x in line if t0 <= x[0] < t1]
     if not line:
         raise SystemExit("no notes in that time range")
-    if key is None:
-        key = conventional(key_estimate(json.load(open(os.path.join(d, "ymt3.json")))["notes"])[0][0][1])
     # beats relative to the first downbeat; per beat choose quarter or triplet grid by onset fit
     ons = [to_beat(x[0]) - first for x in line]
     offs = [to_beat(x[1]) - first for x in line]
@@ -145,6 +142,20 @@ def main():
         if clean and clean[-1][1] > e[0]:
             clean[-1][1] = e[0]
         clean.append(e)
+    return {"notes": clean, "beat_times": rb, "first": first, "meter": meter, "irregular": irregular,
+            "source": src, "to_beat": lambda t: to_beat(t) - first, "downbeat0": bt["downbeats"][0]}
+
+
+def main():
+    a = sys.argv[1:]
+    d = a[0]
+    opt = lambda k, f=str, dflt=None: f(a[a.index(k) + 1]) if k in a else dflt
+    source, t0, t1, key = opt("--source"), opt("--from", float, 0.0), opt("--to", float, 1e9), opt("--key")
+    meter_opt, cls = opt("--meter", int), opt("--class")
+    x = extract(d, t0, t1, source, cls, meter_opt)
+    clean, rb, first, meter, irregular, src = x["notes"], x["beat_times"], x["first"], x["meter"], x["irregular"], x["source"]
+    if key is None:
+        key = conventional(key_estimate(json.load(open(os.path.join(d, "ymt3.json")))["notes"])[0][0][1])
     start = int(np.floor(clean[0][0] / meter)) * meter         # bar containing the first note (pickups: bar 0)
     motif, b = [], start
     for on, off, p in clean:
@@ -164,7 +175,7 @@ def main():
     bar0 = start // meter + 1
     out = [f"MELODY of {os.path.abspath(d)}: {src}; key {key}" + (" (estimate)" if "--key" not in a else "")
            + f"; {60 / np.median(np.diff(rb)):.0f} beats per minute; {meter} beats per bar from the first tracked "
-             f"downbeat at {bt['downbeats'][0]:.2f} s" + (f" ({irregular} irregular bars in the tracking: bar "
+             f"downbeat at {x['downbeat0']:.2f} s" + (f" ({irregular} irregular bars in the tracking: bar "
                                                            f"numbers drift there)" if irregular else ""),
            "  durations in beats; quantised to 1/4 beat (1/3 where triplets fit); check doubtful bars in an image"]
     for k, s in enumerate(bars):

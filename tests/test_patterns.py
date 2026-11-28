@@ -23,6 +23,36 @@ def test_comp_styles(style):
         assert n.beat < 16
 
 
+@pytest.mark.parametrize("style", ["pad", "block", "offbeat", "oompah"])
+@pytest.mark.parametrize("n_parts", [2, 3, 4])
+def test_comp_divisi(style, n_parts):
+    """A chord divided between one-note parts: one note per part per onset, the first part on top (no crossing),
+    every note a chord tone; with more parts than chord notes the root is doubled below."""
+    s = Score("p")
+    ch = s.chords(0, "Bb:4 | F7:4 | Gm:2 Cm:2 | F:4")
+    parts = [s.part(f"horn {i}", "horn", role="harmony") for i in range(n_parts)]
+    pt.comp(parts, ch, style, "Bb3", "Bb4")
+    onsets = {}
+    for i, p in enumerate(parts):
+        assert p.notes, (style, i)
+        beats = [n.beat for n in p.notes]
+        assert len(beats) == len(set(beats)), "a one-note part got two notes at once"
+        for n in p.notes:
+            assert n.pitch % 12 in th.chord_pcs(s.harmony_at(n.beat)), (style, i, n)
+            onsets.setdefault(n.beat, {})[i] = n.pitch
+    for b, by_part in onsets.items():
+        assert len(by_part) == n_parts, (b, by_part)
+        ps = [by_part[i] for i in range(n_parts)]
+        assert ps == sorted(ps, reverse=True), (b, ps)
+
+
+def test_comp_divisi_rejects_broken_styles():
+    s = Score("p")
+    ch = s.chords(0, "C:4")
+    with pytest.raises(ValueError):
+        pt.comp([s.part("a", "horn"), s.part("b", "horn")], ch, "arp", "C4", "C5")
+
+
 @pytest.mark.parametrize("style", ["root", "root5", "octaves", "walking", "pedal"])
 def test_bass_styles(style):
     s, ch = song()
