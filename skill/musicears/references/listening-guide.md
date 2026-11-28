@@ -79,6 +79,19 @@ section header says which). Average precision per class (1.0 = perfect ranking; 
 | clarinet | 0.56 | not scored |
 | mean | 0.86 (mapping alone 0.825, probe alone 0.867) | 0.65 (mapping alone 0.656, probe alone 0.641) |
 
+Classical chamber and solo recordings (MusicNet: 330 recordings, 34 h, 24,080 windows, every note labelled;
+neither model trained on it; `eval/eval_musicnet_instruments.py`), F1 per window at >= 1x / >= 2x:
+piano 0.90 / 0.93, violin 0.88 / 0.92 (viola counted as violin), cello 0.83 / 0.91, clarinet 0.72 / 0.69,
+flute 0.44 / 0.36, double bass 0.01 / 0.00. By ensemble (>= 1x): solo piano 0.99, string quartet 0.92, piano
+trio 0.97, accompanied violin 0.76, wind quintet 0.66, solo cello 0.48. Horn, oboe and bassoon have no class and
+come out as saxophone, trumpet or trombone in 47-81% of their windows at >= 1x (14-18% at >= 2x). So in classical
+music: trust piano, violin and cello; read clarinet and flute as possible; a double bass in an ensemble is not
+detected; a wind "saxophone" or "trumpet" under 2x in a classical piece is more likely a horn, oboe or bassoon.
+A probe trained on MusicNet for viola, horn, oboe, bassoon and flute did well on MusicNet pieces it had not
+heard (average precision 0.66-0.92, cross-validated by composition) but not on sampled orchestral instruments
+(on rendered stems it called trombones and tuba "horn" and clarinets "flute"), so it is not used
+(`eval/eval_musicnet_probe.py`).
+
 - On real recordings trust the strong classes; for clarinet, organ, mandolin, flute and accordion say "possibly".
 - Classical recordings (MusicNet: 330 recordings, 24,000 windows, never seen by AST or the probe): piano 0.99,
   violin 0.985, cello 0.98, clarinet 0.87, flute 0.58, and double bass 0.03 = chance: the "bass" class learned
