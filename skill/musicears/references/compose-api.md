@@ -107,8 +107,8 @@ Each has a practical range (used by the checks); write within it. Ranges are sou
 ## Sound sets
 
 `build` uses `--sound best` by default: each instrument is played from a sampled library where one is installed
-and suitable (Virtual Playing Orchestra for orchestral strings, winds, brass, choir and mallets; Salamander
-grand piano; Karoryfer baritone sax, upright and electric bass, archtop jazz guitar and drum kits;
+and suitable (Virtual Playing Orchestra for orchestral strings, winds, brass, choir and mallets; Sonatina marimba and harpsichord; Salamander
+grand piano; Karoryfer baritone sax, upright and electric bass, archtop jazz guitar (also used for clean electric guitar) and drum kits;
 yukishami shamisen; SCC taiko), otherwise from the General MIDI SoundFont (GeneralUser GS). `mix.txt` lists
 the source of every part. `--sound GeneralUser-GS.sf2` (or any SoundFont in ext/sounds) uses one SoundFont for
 everything. The table is musicears/compose/library.py.
@@ -116,7 +116,7 @@ everything. The table is musicears/compose/library.py.
   (`p.patch`), scoops or falls wider than 2 semitones, notes outside the library's range (upright bass above
   A#3, tuba above D4, shamisen below C3) or drum notes the kit lacks (the brush kit has no congas, wood blocks,
   triangle or shaker). `mix.txt` says why.
-- No sampled sound for koto, shakuhachi, alto, tenor and soprano sax, clean/rock guitars, organs, synths: these
+- No sampled sound for koto, shakuhachi, alto, tenor and soprano sax, acoustic and rock guitars, organs, synths: these
   stay General MIDI. (The installed alto sax library, Weresax, was heard as a synthesizer by the listening
   models on every program, so it is not used.)
 - How the two sound sets compare, as far as the listening models can tell (eval/eval_sound_sets_stems.py, 19

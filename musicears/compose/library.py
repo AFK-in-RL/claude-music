@@ -22,6 +22,7 @@ from musicears.paths import SOUNDS
 # take longer to reach full level; moving them earlier by the -12 dB delay made the melody check fail.
 VPO = "vpo/Virtual-Playing-Orchestra3/"
 SALAMANDER = "salamander/SalamanderGrandPiano-SFZ+FLAC-V3+20200602/SalamanderGrandPiano-V3+20200602.sfz"
+SONATINA = "sonatina/sso-4.0/Sonatina Symphonic Orchestra/"
 BEST = {
     # keyboards and mallets
     "piano": ("sfz", SALAMANDER),
@@ -67,6 +68,15 @@ BEST = {
     "upright bass": ("sfz", "meatbass/Meatbass/Programs/04_pizz.sfz", {"hi": 58}),   # keys above hold noises
     "electric bass": ("sfz", "growlybass/Growlybass/growlybass_clean.sfz", {"transpose": 12}),   # bass-guitar notation
     "jazz guitar": ("sfz", "shinyguitar/Shinyguitar/Programs/main.sfz"),
+    # the archtop also stands in for a clean electric guitar: INSTRUMENTS guitar 2.4x on its own stem against
+    # 1.8x for General MIDI (its pickup-only program electric_one was heard as a synthesizer, 0.4x)
+    "clean guitar": ("sfz", "shinyguitar/Shinyguitar/Programs/main.sfz"),
+    # Sonatina Symphonic Orchestra: what VPO lacks (marimba 2.4x mallet percussion vs 3.2x General MIDI, both clear).
+    # Not used: its organ. Organ Combinations was recognised as an organ (3.1x) but its octave is unclear (one
+    # octave above the General MIDI organ by spectrum alignment, below by pYIN; keys 24-34 are silent, probably
+    # stop-selection key switches), so organs stay on the SoundFont.
+    "marimba": ("sfz", SONATINA + "Percussion/Marimba Hits.sfz"),
+    "harpsichord": ("sfz", SONATINA + "Harpsichord/Harpsichord 8'.sfz"),
     "drums": ("sfz", "bigrusty/Programs/01-full.sfz", {"silent": [70, 77]}),
     "room kit": ("sfz", "bigrusty/Programs/01-full.sfz", {"silent": [70, 77]}),
     "power kit": ("sfz", "bigrusty/Programs/01-full.sfz", {"silent": [70, 77]}),
