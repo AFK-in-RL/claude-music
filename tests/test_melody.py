@@ -104,3 +104,14 @@ def test_harmonize_moves_with_the_tune_in_thirds_and_sixths():
     assert held == 0, v2
     assert full >= 5
     assert v2[[i for i, (p, d) in enumerate(tune) if p == 72][1]][0] == 65     # beat 8: C5 over F4, not A4
+
+
+def test_held_windows_and_chord_tone_below():
+    s = Score("h", key="Bb major")
+    s.chords(0, "Bb:4 | F:4 | Bb:4 | F:4")
+    tune = ml.parse("r:.5 F4:1 F4:.5 G4:1 Bb4:1 | C5:5 C5:.5 F5:.5 D5:.5 Bb4:.5 | D5:1 C5:3 | Bb4:4")
+    # C5 held 4-9: answer from beat 5 (it sounds first) to 9; C5 held 12-15: from 13; Bb4 held 15-19: from 16
+    assert ml.held_windows(tune, 0) == [(5.0, 9.0), (13.0, 15.0), (16.0, 19.0)]
+    fig = ml.parse("D5:.75 F5:.25 Bb5:1 Bb5:.75 F5:.25 D5:1")
+    low = ml.chord_tone_below(fig, s, 0)
+    assert [p for p, _ in low] == [th.midi(n) for n in ("Bb4", "D5", "F5", "F5", "D5", "Bb4")]

@@ -82,6 +82,7 @@ The workflow is plan -> write -> check -> build -> verify -> revise. Verificatio
    {{CORE_PY}} -u -m musicears.compose.build <name>.py
    ```
    Read `check.txt`. Errors (a one-note instrument playing chords) stop the build. Treat warnings as questions: parallel octaves may be an intended doubling; out-of-range notes are usually mistakes. Each melody part also gets a critique (range, steps against leaps, recovery after large leaps, the high point, recurring figures, phrase endings); revise the tune when it says the line has no recurring figure, an unrecovered leap or no clear peak, unless that is what you meant.
+   Read `sections.txt`: the loudness of each section (is there a dynamic shape, and is any quiet section quiet on purpose? An opening drum corps 16 LU under the fanfare was a mistake; a trio 15 LU under the final strophe was intended), what is loudest besides the melody, and notes where two melody-role parts play different lines (a counter-line on a melody track is mixed at melody level: give it its own part).
 4. **Verify by listening** (runs the listening models on the mix, so it uses the GPU for about a minute):
    ```
    {{CORE_PY}} -u -m musicears.compose.verify <name>.py
@@ -91,6 +92,7 @@ The workflow is plan -> write -> check -> build -> verify -> revise. Verificatio
    - low harmony match: voicings or bass do not state the chord clearly (an inversion like F/C can be heard as another chord); the report names the chords that were misheard;
    - low downbeats: bar starts are ambiguous (no drums, bass changing every two beats). Fine for a rubato piece; for dance-like music put the bass and accents on beat 1;
    - low pitch correlation: wrong notes or a part far too loud.
+   Even when every section passes, look first at the section whose melody recall is lowest compared with the others: that is where a listener is likely to say the tune is lost (in the case measured it was texture, not level: moving figures and a bass part on every beat crowding a low tune).
    Look at an image of the doubtful passage, fix the score, rebuild, verify again.
 5. **Deliver** the mp3 (and MIDI on request) and summarise honestly: what was checked and passed, what you could not check (how it actually sounds to a person), and the sound library's limits.
 

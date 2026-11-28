@@ -84,3 +84,44 @@ def test_taiko_and_fill():
     d = s.part("d", "drums", role="drums")
     pt.fill(d, 3, 1.0, "toms")
     assert len(t.notes) == 14 and len(d.notes) == 4
+
+
+def test_parade_step_strong_weak_and_cymbals():
+    s = Score("p")
+    d = s.part("d", "orchestra kit", role="drums")
+    pt.parade_step(d, 0, 8, vel=100, cymbals=90, every=False)
+    kit = d.instrument
+    bd = sorted((n.beat, n.vel) for n in d.notes if n.pitch == kit.drum_key("bass_drum"))
+    cy = sorted(n.beat for n in d.notes if n.pitch == kit.drum_key("cymbals"))
+    assert [b for b, _ in bd] == list(range(8)) and all(v == (100 if b % 2 == 0 else 88) for b, v in bd)
+    assert cy == [0, 2, 4, 6]
+
+
+@pytest.mark.parametrize("bpm,ramp", [(120, False), (90, False), (120, True)])
+def test_roll_into_swell_peaks_on_the_target(bpm, ramp):
+    """The swell starts SWELL_PEAK_S seconds before the target on the real tempo map (a ritardando included),
+    and the roll ends exactly on the target."""
+    s = Score("p", bpm=bpm)
+    if ramp:
+        s.tempo(16, 80, ramp=True)
+    r = s.part("r", "orchestra kit", role="perc")
+    pt.roll_into(r, s, 16, 4, swell="cymbal_swell_long")
+    roll = next(n for n in r.notes if n.pitch == r.instrument.drum_key("snare_roll"))
+    sw = next(n for n in r.notes if n.pitch == r.instrument.drum_key("cymbal_swell_long"))
+    assert roll.beat + roll.dur == pytest.approx(16) and sw.beat + sw.dur == pytest.approx(16)
+    assert s.sec(16) - s.sec(sw.beat) == pytest.approx(pt.SWELL_PEAK_S["cymbal_swell_long"], abs=1e-3)
+
+
+def test_fanfare_figure_covers_chords_with_moving_chord_tones():
+    s = Score("p", key="Bb major")
+    ch = s.chords(0, "Bb:4 | F:3 Gm:1 | Eb:1.5 F7:2.5")
+    fig = pt.fanfare_figure(ch, 67, 82, start=74)
+    assert sum(d for _, d in fig) == pytest.approx(12)                    # no gaps, also for a 1.5-beat chord
+    b, ends = 0.0, []
+    for p, d in fig:
+        assert 67 <= p <= 82 and p % 12 in th.chord_pcs(s.harmony_at(b)), (b, p)
+        b += d
+    # a new figure never starts on the note the previous one ended on (the repeated-note joins of the first try)
+    starts = [i for i, (_, d) in enumerate(fig) if d in (0.75, 1.125)]
+    assert all(fig[i - 1][0] != fig[i][0] for i in starts if i > 0)
+    assert pt.clip_chords(ch, 2, 9) == [(2, "Bb", 2), (4, "F", 3), (7, "Gm", 1), (8, "Eb", 1)]

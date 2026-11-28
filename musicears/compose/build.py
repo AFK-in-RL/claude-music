@@ -4,7 +4,8 @@
 
 The piece file defines `def score() -> Score`. Outputs go next to it, in <piece stem>.out/ (or --out DIR):
   score.mid, check.txt, stems/<part>.wav (16-bit), mix.wav (24-bit), mix.mp3, mix.txt (gains, loudness and the
-  sound source of every part).
+  sound source of every part), sections.txt (per section: the mix loudness and the melody against everything
+  else; see sections.py).
 --sound best (the default) plays each instrument from the sampled libraries in compose/library.py where they
 are installed and suitable, otherwise from the General MIDI SoundFont; --sound FILE.sf2 uses that SoundFont for
 every part. Errors from the static checks stop the build unless --force is given.
@@ -15,6 +16,7 @@ from .check import check
 from .export import write_midi
 from .render import render_sources
 from .mix import mix, write_mp3
+from .sections import section_report, format_report
 
 
 def out_dir(piece_path, out=None):
@@ -45,6 +47,10 @@ def build(piece_path, sound="best", force=False, out=None):
             for k, role, t, g in report]
     open(os.path.join(out, "mix.txt"), "w", encoding="utf-8").write("\n".join(rep) + "\n")
     print("\n".join(rep))
+    if sc.sections:
+        sec = format_report(section_report(sc, stems, gains, sr, y))
+        open(os.path.join(out, "sections.txt"), "w", encoding="utf-8").write(sec + "\n")
+        print(sec)
     print(f"wrote {out}")
     return out, sc
 

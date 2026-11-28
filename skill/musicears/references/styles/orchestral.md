@@ -67,18 +67,24 @@ s.part("cymbals", "orchestra kit", role="perc").line(s.bar(17), "cymbals:4")
   below the melody; tuba `"root5"` on beats 1 and 3; snare on every bar (`1 & 2 & a 3 & 4 & a`), bass drum and
   clash cymbals on 1 (and 3 when loud); timpani on chord roots in loud strophes; snare rolls into each section.
 - Form: intro fanfare on the tune's head, strophe in the high brass, repeat with the melody low (trombones and
-  horns in unison) under a trumpet fanfare figure, trio in the subdominant key (soft: horn melody, glockenspiel,
-  light snare), final tutti. A hallmark of the Russian march is the lyrical low-brass counter-melody (baritone,
+  horns in unison), trio in the subdominant key (soft: horn melody, glockenspiel, light snare), final tutti. A hallmark of the Russian march is the lyrical low-brass counter-melody (baritone,
   tenor horn or trombone) in half notes and passing quarters against the final strophe.
+- A tune in the low brass needs room. Double it an octave up (clarinets); let the trumpets answer only where
+  the tune holds a long note (`ml.held_windows`, `pt.fanfare_figure`, `ml.chord_tone_below` for the 2nd part);
+  keep the upper parts out of continuous motion (no running arpeggios); no bass instrument on every beat just
+  under the tune; lighter after-beats. Written the other way (a trumpet figure through all 16 bars, clarinet
+  arpeggios and a bass trombone on every beat under a trombone/horn tune), the strain was heard as noisy with
+  the tune lost, although its levels were no worse than in strains heard as clear.
 - Practical tops: cornet Bb5, trumpet C6, horn F5, tuba D4 (the sampled tuba's top keys are silent).
 - A massed parade band (Red Square style): section instruments (`trumpets`, `horns`, `trombones`), the tune
   doubled by `clarinets` in unison and `flutes` (piccolo in the last strophe) an octave up; bass drum and
   clash cymbals on every beat, strong-weak (the 2/4 step); tuba `pt.bass(..., "march")` on every beat and horn
-  after-beats on the eighth off-beats; a drum-corps opening (two snare sounds, `concert_snare` and `snare2`, on
-  two parts); `snare_roll` plus a `cymbal_swell` timed to peak on each section's downbeat; `s.reverb_rt60 = 2.6`
+  after-beats on the eighth off-beats (`pt.parade_step` for the step; every-beat cymbals kept for the final
+  strophe); a drum-corps opening (two snare sounds, `concert_snare` and `snare2`, on parts of their own so the
+  opening is not left 16 LU under the band); `pt.roll_into` into each section's downbeat; `s.reverb_rt60 = 2.6`
   and sends around 0.35-0.4. A track shared by a loud strophe and a soft trio needs a lower `level` (the mix
-  balances its whole-piece loudness); measure the melody level per section and aim for a rising arc with a
-  softer trio.
+  balances its whole-piece loudness); read sections.txt for the arc (a parade march judged well shaped by ear
+  measured drum corps -22, fanfare -15, A -21, B -22, trio -30, final -15, coda -11 LUFS).
 
 ## Mixing
 

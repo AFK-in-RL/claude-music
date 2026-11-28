@@ -7,6 +7,9 @@ Score.chords() ([(beat, symbol, beats), ...]) and voices chords with smooth voic
   groove(part, beat0, bars, style, vel, meter)     styles: rock pop8 pop16 four_on_floor swing brush bossa march waltz trap
   fill(part, beat0, beats, kind, vel)              kinds: toms snare crash
   taiko(part, beat0, bars, style, vel)             styles: matsuri (festival don-don-kara-ka), dodon (accents)
+  parade_step(part, beat0, beats, vel, cymbals)    the march step: bass drum (and clash cymbals) every beat
+  roll_into(part, score, target, beats, swell)     snare roll and a cymbal swell peaking on `target`
+  fanfare_figure(chords, lo, hi, start)            arpeggio trumpet figure (motif); clip_chords(chords, b0, b1)
 """
 import numpy as np
 from . import theory as th
@@ -187,3 +190,79 @@ def taiko(part, beat0, bars, style="matsuri", vel=None, don="C3", ka="G4"):
         for kind, off, acc in pats:
             part.add(beat0 + bar * 4 + off, 0.5 if kind == "don" else 0.2, don if kind == "don" else ka,
                      vel + (10 if acc else -6) if kind == "don" else vel - 18)
+
+
+# ---------------------------------------------------------------- marches and fanfares
+
+# suspended-cymbal swells on the orchestra kit: seconds from the start of the note to the peak of the crescendo
+# (envelopes measured with dev/probe_rolls.py)
+SWELL_PEAK_S = {"cymbal_swell": 1.5, "cymbal_swell_long": 3.75}
+
+
+def parade_step(part, beat0, beats, vel=96, cymbals=None, every=True, drop=12, drum="bass_drum", cymbal="cymbals"):
+    """The march step: the bass drum on every beat, `drop` velocity weaker on the off-steps (strong-weak, as in
+    2/4); clash cymbals with it at velocity `cymbals`, on every beat or (every=False) on the strong steps only.
+    Names are the orchestra kit's; pass drum="kick", cymbal="crash" for a drum kit."""
+    for k in range(int(beats)):
+        w = 0 if k % 2 == 0 else drop
+        part.add(beat0 + k, 1, drum, vel=vel - w)
+        if cymbals and (every or k % 2 == 0):
+            part.add(beat0 + k, 1, cymbal, vel=cymbals - w)
+
+
+def _beat_before(score, target, seconds):
+    """The beat that lies `seconds` before `target` on the score's tempo map."""
+    t = score.sec(target) - seconds
+    lo, hi = 0.0, float(target)
+    if t <= 0:
+        return 0.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if score.sec(mid) < t else (lo, mid)
+    return (lo + hi) / 2
+
+
+def roll_into(part, score, target, beats, swell="cymbal_swell", vel=100, swell_vel=112):
+    """A snare roll (orchestra kit "snare_roll") for `beats` ending on `target`, and a suspended-cymbal swell
+    started so its peak lands on `target` (SWELL_PEAK_S seconds, converted with the tempo map). Shape the roll
+    with part.dyn over the same span; keep rolls on a part of their own so that dyn does not touch other
+    drums. swell=None for the roll alone."""
+    part.add(target - beats, beats, "snare_roll", vel=vel)
+    if swell:
+        start = _beat_before(score, target, SWELL_PEAK_S[swell])
+        part.add(start, target - start, swell, vel=swell_vel)
+
+
+def clip_chords(chords, b0, b1):
+    """A chord list (Score.chords) cut to the span [b0, b1)."""
+    out = []
+    for b, sym, d in chords:
+        a, e = max(b, b0), min(b + d, b1)
+        if e > a:
+            out.append((a, sym, e - a))
+    return out
+
+
+def fanfare_figure(chords, lo, hi, start):
+    """A trumpet figure as a motif [(pitch, beats)] covering the chords without gaps: per half note a dotted
+    eighth, a sixteenth and a quarter through three successive chord tones within [lo, hi] (MIDI), climbing on
+    one half note and falling on the next; each figure starts near where the last one ended but never on that
+    same note. Best as an answer in the tune's long notes (melody.held_windows) rather than under a moving tune.
+    A one-beat chord gets the dotted eighth and sixteenth only."""
+    out, prev, k = [], th.midi(start) if isinstance(start, str) else start, 0
+    lo, hi = th.midi(lo) if isinstance(lo, str) else lo, th.midi(hi) if isinstance(hi, str) else hi
+    for b, sym, d in chords:
+        t = b
+        while t < b + d - 1e-9:
+            dur = min(2.0, b + d - t)
+            tones = [q for q in range(lo, hi + 1) if q % 12 in th.chord_pcs(sym)]
+            if len(tones) < 3:
+                raise ValueError(f"fanfare_figure: fewer than three tones of {sym} between {th.name(lo)} and {th.name(hi)}")
+            rising = k % 2 == 0
+            order = sorted(range(len(tones)), key=lambda j: abs(tones[j] - prev))
+            ok = [j for j in order if (j <= len(tones) - 3 if rising else j >= 2) and tones[j] != prev]
+            i = ok[0]
+            seq = tones[i:i + 3] if rising else tones[i - 2:i + 1][::-1]
+            fig = [(seq[0], 0.75), (seq[1], 0.25), (seq[2], dur - 1.0)] if dur > 1 else [(seq[0], 0.75 * dur), (seq[1], 0.25 * dur)]
+            out += fig; prev = fig[-1][0]; t += dur; k += 1
+    return out

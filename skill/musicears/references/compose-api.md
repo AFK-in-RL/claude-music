@@ -85,6 +85,11 @@ pt.groove(part, beat0, bars, style, vel=None, meter=4)
     # rock pop8 pop16 four_on_floor swing brush bossa march trap (meter=3: waltz)
 pt.fill(part, beat0, beats=1.0, kind="toms")   # toms snare crash
 pt.taiko(part, beat0, bars, style="matsuri")   # matsuri dodon; on the "taiko" instrument (don low, ka rim)
+pt.parade_step(part, beat0, beats, vel, cymbals=None, every=True)   # bass drum every beat, strong-weak;
+                                               # clash cymbals every beat or on the strong steps
+pt.roll_into(part, s, target, beats, swell="cymbal_swell")         # snare roll ending on target, cymbal
+                                               # swell started so its peak lands there (tempo map aware)
+pt.fanfare_figure(chords, lo, hi, start)       # trumpet arpeggio figure (motif); pt.clip_chords(ch, b0, b1)
 ```
 
 Patterns are starting points. Complex music needs written-out lines on top: counter-melodies, inner-voice
@@ -101,6 +106,8 @@ part.line(beat0, ml.to_text(motif, s, beat0))       # bar lines and ties placed 
 ml.fit_harmony(motif, s, beat0)                     # C -> C# under A7 in D minor, ...; returns (motif, changes)
 v2, v3 = ml.harmonize(motif, s, beat0, voices=2, lo=55)   # 2nd/3rd parts under a tune, same rhythm:
                                                     # thirds and sixths, chord tones on beats, moving with it
+ml.chord_tone_below(fig, s, beat0)                  # 2nd part of an arpeggio figure: parallel chord tones
+ml.held_windows(tune, beat0)                        # [(b0, b1)] where the tune holds a long note: answer there
 ml.spell(pitch, s, beat); ml.key_at(s, beat); ml.critique(part, s)
 ```
 
@@ -183,12 +190,19 @@ further MIDI ports are used, named by a port meta event in each track.
 ## Build and verify outputs
 
 `<piece>.out/`: `check.txt` (static checks), `score.mid`, `stems/<part>.wav`, `mix.wav`, `mix.mp3`, `mix.txt`
-(gains, loudness, sound source per part), and after verify `listen/` (the full listening report of your mix),
+(gains, loudness, sound source per part), `sections.txt` (per section: mix loudness in LUFS, the melody parts,
+the loudest other parts, and a note where two melody-role parts play different moving lines: a counter-line
+on a melody track gets melody level), and after verify `listen/` (the full listening report of your mix),
 `verify.txt` and `verify.json`. verify.txt also says, per part, how often the listening models recognised the
 intended instrument (INSTRUMENTS score over the windows the part plays); this is information, not a pass mark.
 
 Pass marks in verify.txt (what the listening models reach on clean music): beats F >= 0.90, downbeats F >= 0.80,
 harmony match >= 70% of the time, pitch-class correlation >= 0.80, melody recall >= 60% per section.
+Passing is not the end: the section whose melody recall is lowest compared with the others is where a
+listener is most likely to say the tune is lost. In a march, a low-register strain measured 44-57% against
+72-80% elsewhere in every version, and that was the passage the listener called noisy. sections.txt does not
+measure audibility: a melody-over-accompaniment power ratio was tried and did not match listening
+(compose/sections.py).
 
 ## Common errors
 

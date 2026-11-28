@@ -13,6 +13,8 @@ A motif is a list of (pitch, beats): pitch a MIDI number, or None for a rest.
   sequence(motif, steps, score, beat)  -> the motif repeated, copy k shifted by steps[k] scale steps
   harmonize(motif, score, beat0, voices) -> voices under a tune in its rhythm, in thirds and sixths, moving
                                           with it (2nd/3rd trumpets, a horn section)
+  chord_tone_below(motif, score, beat0)  -> 2nd part of an arpeggiated figure (parallel chord tones)
+  held_windows(motif, beat0)           -> spans where the tune holds a long note: room for an answer
   critique(part, score)                -> [(level, message)] statistics and suggestions for a melody
 """
 from fractions import Fraction
@@ -229,6 +231,38 @@ def harmonize(motif, score, beat0=0.0, voices=1, lo=0, scale=None):
             out.append((q, d)); prev, prev_up = q, p; b += d
         lines.append(out); above.append(_sounding(out, beat0)); upper = out
     return lines
+
+
+def chord_tone_below(motif, score, beat0=0.0):
+    """The 2nd part of an arpeggiated figure (a fanfare): under each note the chord tone directly below it (3 to
+    6 semitones), so the two parts climb and fall together. For a tune, harmonize() is the better choice; for
+    arpeggios it makes the lower part hold one note while the upper one climbs."""
+    out, b = [], float(beat0)
+    for p, d in motif:
+        if p is None:
+            out.append((None, d))
+        else:
+            h = score.harmony_at(b)
+            pcs = set(th.chord_pcs(h)) if h else set()
+            cand = [q for q in range(p - 6, p - 2) if q % 12 in pcs]
+            out.append((max(cand) if cand else p - 4, d))
+        b += d
+    return out
+
+
+def held_windows(motif, beat0=0.0, min_hold=3.0, min_len=2.0):
+    """Where a tune holds one note for min_hold beats or more: (start, end) spans, from the first whole beat after
+    the note has sounded (a beat later, so it is heard first) to its end, at least min_len beats long. This is
+    where another section can answer (call and response) without covering the tune."""
+    out, b = [], float(beat0)
+    for p, d in motif:
+        if p is not None and d >= min_hold:
+            w0 = float(int(b) + 1 + (1 if b != int(b) else 0))
+            w1 = float(int(b + d))
+            if w1 - w0 >= min_len:
+                out.append((w0, w1))
+        b += d
+    return out
 
 
 def _dur_text(d):
