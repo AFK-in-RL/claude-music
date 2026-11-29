@@ -15,6 +15,9 @@ standard was a lyric that reads as a poem when taken off the music. What got the
 - every line an image or a turn; no filler ("nante sa", a word said twice to fill a bar);
 - small changes that carry the story: the chorus's last word moves from kimi to (with you) to kimi wa
   (you will) to kimi ni (to you).
+- Pay off earlier images instead of staging a dialogue: a quoted question and its answer ("'Do you have a
+  heart?' you ask / I answer I don't know") was "strange, very stiff"; what replaced it answered verse 1
+  (the ultramarine that was only a name becomes a colour through what you tell me).
 - Verses longer than the chorus (8 lines and a 2-line pre-chorus against a 6-line chorus): with 4-line
   verses the listener found the verses too short for the chorus.
 
