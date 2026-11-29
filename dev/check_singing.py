@@ -18,11 +18,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from musicears.paths import models_python
 from musicears.compose.build import out_dir
-from musicears.sing import SEG_REST_S, SEG_MAX_S, LEAD_S   # split as musicears.sing.segments splits
+from musicears.sing import groups, LEAD_S   # phrases split as musicears.sing splits them
 
 PAD_S = LEAD_S   # audio kept around each phrase's notes: the whole segment as sung (the model makes sound
                  # from the segment start; cut at the first note, 'I was made' was heard as 'Howls me')
-LANG = {"Mandarin": "zh", "English": "en", "Cantonese": "yue"}
+LANG = {"Mandarin": "zh", "English": "en", "Cantonese": "yue", "Japanese": "ja"}
 
 
 def edit_distance(a, b):
@@ -41,17 +41,19 @@ def load(piece, part=None):
 
 
 def phrases(s, p):
-    """[(start_s, end_s, text)] of the part's phrases, in the order Part.takes numbers them."""
-    sep = "" if LANG.get(p.language) in ("zh", "yue") else " "
+    """[(start_s, end_s, text)] of the part's phrases (musicears.sing.groups), in the order Part.takes numbers
+    them. The text is the written one given to Part.lyrics(..., text=) where there is one (Japanese: the
+    lyric with its kanji, as Whisper writes it), otherwise the syllables joined."""
+    sep = "" if LANG.get(p.language) in ("zh", "yue", "ja") else " "
+    ns = sorted(p.notes, key=lambda n: n.beat)
+    notes = [[s.sec(n.beat), s.sec(n.beat + n.dur) - s.sec(n.beat), n.pitch, n.lyric or "", n.beat] for n in ns]
     out = []
-    for n in sorted(p.notes, key=lambda n: n.beat):
-        t0, t1 = s.sec(n.beat), s.sec(n.beat + n.dur)
-        if not out or t0 - out[-1][1] >= SEG_REST_S - 1e-9 or t1 - out[-1][0] > SEG_MAX_S:
-            out.append([t0, t1, []])
-        out[-1][1] = t1
-        if n.lyric and n.lyric != "-":
-            out[-1][2].append(n.lyric.split("/")[0])  # 'word/PHONEMES': the word
-    return [(a, b, sep.join(w)) for a, b, w in out]
+    for g in groups(notes):
+        a, b = g[0][0], g[-1][0] + g[-1][1]
+        texts = [t for b0, t in getattr(p, "texts", []) if g[0][4] - 1e-6 <= b0 <= g[-1][4] + 1e-6]
+        words = sep.join(n[3].split("/")[0] for n in g if n[3] and n[3] not in ("-",))   # 'word/PHONEMES'
+        out.append((a, b, sep.join(texts) if texts else words))
+    return out
 
 
 def cuts(ph):
@@ -83,7 +85,7 @@ def transcribe(wav, spans, language, tmp):
 
 def errors(written, heard, language):
     """(edits, length, unit) of a transcript against the written text."""
-    if language in ("zh", "yue"):
+    if language in ("zh", "yue", "ja"):
         norm, unit = (lambda t: list(re.sub(r"[\s\W_]+", "", t))), "character"
     else:
         norm, unit = (lambda t: re.sub(r"[^\w\s']", " ", t.lower()).split()), "word"

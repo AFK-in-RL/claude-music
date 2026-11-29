@@ -12,7 +12,7 @@ Note text ('line'): whitespace-separated tokens
 """
 from fractions import Fraction
 from dataclasses import dataclass, field
-import re
+import re, unicodedata
 import numpy as np
 from . import theory as th
 from .instruments import get as get_instrument
@@ -30,6 +30,19 @@ class Note:
     scoop: float = 0.0           # semitones: start bent by this much and glide to pitch
     fall: float = 0.0            # semitones: glide away at the end
     lyric: str | None = None     # syllable sung on this note ('singer' parts); '-' holds the previous one
+
+
+def _units(t):
+    """Characters of a lyric, a small kana (ya, yu, yo, small vowels; not the small tsu, a mora of its own)
+    joined to the kana before it: one Japanese mora, or one Chinese character, per unit."""
+    out = []
+    for ch in t:
+        name = unicodedata.name(ch, "")
+        if out and "LETTER SMALL" in name and ("HIRAGANA" in name or "KATAKANA" in name) and not name.endswith("SMALL TU"):
+            out[-1] += ch
+        else:
+            out.append(ch)
+    return out
 
 
 @dataclass
@@ -51,6 +64,7 @@ class Part:
                                  # to its own part, e.g. a legato trio, leaves the balance as it was)
     language: str = "Mandarin"   # 'singer' parts: language of the lyrics (musicears.sing)
     voice: str = "zh"            # 'singer' parts: timbre prompt (musicears.sing.VOICES)
+    texts: list = field(default_factory=list)   # 'singer' parts: (beat, written line) from Part.lyrics(written=)
     takes: dict = field(default_factory=dict)  # 'singer' parts: {phrase number: take}; the synthesis is random
                                  # but seeded per phrase, take 0 by default; another take is another rendition
                                  # (phrases are numbered from 0 as dev/check_singing.py lists them)
@@ -133,18 +147,22 @@ class Part:
         self.programs.append((float(beat), get_instrument(instrument)))
         return self
 
-    def lyrics(self, beat0, text):
+    def lyrics(self, beat0, text, written=None):
         """Put syllables on this part's notes from beat0 on, in order: one per note, '-' to hold the previous
         syllable on to the next note (a melisma). Space-separated; Chinese may be written without spaces (one
-        character per note). Returns the beat after the last note given a syllable."""
+        character per note), Japanese kana too (one mora per note: a small kana joins the one before it).
+        written: the line as it is normally written (Japanese with its kanji), kept for checking the sung
+        words against a transcript. Returns the beat after the last note given a syllable."""
         toks = text.split()
-        if len(toks) == 1 or all(not t.isascii() for t in toks):
-            toks = [c for t in toks for c in ([t] if t.isascii() else ([t] if t == '-' else list(t)))]
+        if self.language != "English":         # characters and kana: one per note, spaces or not
+            toks = [c for t in toks for c in ([t] if t.isascii() else _units(t))]
         ns = sorted((n for n in self.notes if n.beat >= beat0 - 1e-9), key=lambda n: n.beat)
         if len(toks) > len(ns):
             raise ValueError(f"{self.name}: {len(toks)} syllables but only {len(ns)} notes from beat {beat0:g}")
         for n, t in zip(ns, toks):
             n.lyric = t
+        if written and toks:
+            self.texts.append((float(ns[0].beat), written))   # at the line's first sung note
         return ns[len(toks) - 1].beat + ns[len(toks) - 1].dur if toks else beat0
 
     @property

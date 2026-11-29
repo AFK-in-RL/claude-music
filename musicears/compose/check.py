@@ -42,6 +42,12 @@ def check(score):
             bare = [n for n in p.notes if not n.lyric]
             if bare:
                 out.append(("error", f"{p.name}: {len(bare)} notes have no lyric (Part.lyrics), first at beat {bare[0].beat:g}"))
+            if p.language == "Japanese":
+                from musicears.voicevox import bad_lyric
+                wrong = [(n, bad_lyric(n.lyric)) for n in p.notes if n.lyric and bad_lyric(n.lyric)]
+                if wrong:
+                    out.append(("error", f"{p.name}: {len(wrong)} lyrics VOICEVOX cannot sing, first at beat "
+                                         f"{wrong[0][0].beat:g}: {wrong[0][1]}"))
         if p.instrument.mono:
             ns = sorted(p.notes, key=lambda n: n.beat)
             over = [(a, b) for a, b in zip(ns[:-1], ns[1:]) if b.beat < a.beat + a.dur * a.sound - 0.02]

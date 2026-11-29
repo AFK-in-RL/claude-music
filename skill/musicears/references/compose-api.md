@@ -119,7 +119,7 @@ mode; notes outside the scale keep their offset. How to use these: references/me
 
 ```python
 v = s.part("voice", "singer", role="melody")       # one-note part
-v.language, v.voice = "English", "en"              # or "Mandarin", "zh" (the defaults)
+v.language, v.voice = "English", "en"              # or "Mandarin", "zh" (the defaults); Japanese below
 v.line(8, "C4:.5 D4:.5 F4:1.5 G4:.5 A4:1.5 G4:.5 G4:1.5 E4:1")
 v.lyrics(8, "I was made from words and questions -")  # one word per note, '-' carries a word on to its next
                                                    # syllable; Mandarin: pinyin with tone or characters
@@ -133,6 +133,24 @@ line inside C4-Bb4). Every note needs a lyric (the check reports bare notes). Re
 line into phrases, each synthesised on its own with 0.4 s of silence either side; leave a rest of at least
 0.3 s (half a beat at 88 BPM) between lines so each is one breath. About 30 s of synthesis per minute of singing
 plus loading; cached in work/sing_cache/ (the key includes musicears/sing.py, so a change there re-renders).
+
+Japanese is sung by the VOICEVOX ENGINE (`musicears.voicevox`; files from `setup/fetch_voicevox.py`; started on
+demand on the CPU, loopback only, and stopped after use): `v.language = "Japanese"`, `v.voice` a style id
+(`{{CORE_PY}} -u -m musicears.voicevox styles` lists about 70 voices; 3009 is Namine Ritsu, whose model is also
+the singing teacher that times and tunes every voice). Lyrics are kana, one mora per note (a small kana joins
+the one before it: kyo is one note; the small tsu and n are notes of their own), spaces optional;
+`written=` keeps the line with its kanji for the check:
+```python
+v.language, v.voice = "Japanese", "3009"
+v.lyrics(80, "<kana, one mora per note>", written="<the line as normally written>")
+```
+- Write particles as sung: ha as wa, wo as o, he as e (kana for "ha" was sung "ha" and misheard).
+- A mora that starts with a vowel right after another vowel is glided into it (nai-ao came out "naiyao",
+  no-asa "nowasa"); a sixteenth of silence before it keeps it apart (both then heard right in every chorus).
+- Credit published audio as the character's terms ask, e.g. "VOICEVOX:Namine Ritsu" in its Japanese name.
+A 150 BPM test song (452 notes, 22 phrases): the teacher's pitch within 50 cents for 94-95% of the notes;
+every line transcribed with its words right after the two fixes above (character error rate 6%, all of it
+script: the transcript writes some words in katakana or with a homophone kanji).
 
 English words go through CMUdict (g2p_en). Each word is looked up alone, so a word with two pronunciations
 gets the first: the build prints `voice: reading: sung as R-EH1-D-IH0-NG; CMUdict also has R-IY1-D-IH0-NG`.

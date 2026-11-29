@@ -26,7 +26,7 @@ def _key_sig(key):
 
 
 def write_midi(score, path):
-    mf = mido.MidiFile(type=1, ticks_per_beat=TPB)
+    mf = mido.MidiFile(type=1, ticks_per_beat=TPB, charset="utf-8")   # titles and track names in any script
     cond = mido.MidiTrack(); mf.tracks.append(cond)
     cond.append(mido.MetaMessage("track_name", name=score.title, time=0))
     msgs = []

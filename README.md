@@ -19,8 +19,9 @@ compositions by listening back:
   instruments playing chords, parallel fifths and octaves, non-chord tones on strong beats, muddy low voicings),
   rendered per part from sampled instrument libraries where installed (orchestra, grand piano, jazz bass, guitar
   and drums, shamisen, taiko; checked key by key for range and pitch) or a General MIDI SoundFont, mixed to
-  loudness targets, and exported to MIDI, WAV and MP3. Sung parts with lyrics (Mandarin, English) are synthesised
-  by SoulX-Singer at the written pitches and times, repeatably (seeded per phrase, with alternative takes).
+  loudness targets, and exported to MIDI, WAV and MP3. Sung parts with lyrics are synthesised at the written pitches
+  and times: Mandarin and English by SoulX-Singer (repeatable, seeded per phrase, with alternative takes),
+  Japanese by the VOICEVOX engine.
 - **Closing the loop**: `verify` listens to the rendered mix with the same models and compares what was heard
   with the score (beats, bar starts, chords, pitch-class profile, melody audibility per section);
   `dev/check_singing.py` compares a sung part's pitch with the written notes and its words, phrase by phrase,
@@ -53,6 +54,7 @@ Components measured on public annotated data (scripts in `eval/`):
 | lyrics from the separated voice | JamendoLyrics (79 real songs, 4 languages) | word error rate 0.24 (German 0.13, English 0.31) |
 | swing, tempo changes, dynamics, articulation, panning | renders with known settings | 13 of 13 checks pass |
 | synthesised singing (pitch, words) | an English test song (17 phrases, 102 words) and a Mandarin one (32 characters) | notes within 50 cents 94% and 95%; English word error rate 5% with every phrase in its first take (Whisper per phrase) |
+| the same, Japanese (VOICEVOX) | a 150 BPM song (452 notes, 22 phrases) | notes within 50 cents 94%; every line's words heard right (character error rate 6%, all of it script variants) |
 
 Details and caveats: `skill/musicears/references/listening-guide.md`.
 
@@ -97,6 +99,12 @@ python -m venv .venv_sing
 .venv_sing/Scripts/python -u setup/fetch_singing.py   # code, weights and pronunciation data, pinned and checksummed
 ```
 
+Optional, Japanese singing (the VOICEVOX engine, 3.0 GB, run on the CPU; unpacking needs 7-Zip):
+
+```
+.venv/Scripts/python -u setup/fetch_voicevox.py
+```
+
 Optional, for the instrument-presence probe (otherwise the AudioSet labels are mapped directly) and for the
 evaluation scripts: download the datasets in `setup/data_manifest.json` (about 15 GB) and train the probe locally.
 
@@ -138,7 +146,7 @@ Install the skill for Claude Code:
 | `examples/` | example pieces |
 | `dev/` | listening checks and probes used while developing: sung parts (`check_singing`, `audition_takes`), sound-library measurements, stuck-note detection |
 | `tests/` | unit tests (CPU only) |
-| `setup/`, `setup_models.py`, `setup_sounds.py` | pinned manifests and downloaders; environments for singing (`venv_sing.txt`, `fetch_singing.py`) and for re-running the MOSS-Music evaluation (`venv_moss.txt`, `fetch_moss.py`) |
+| `setup/`, `setup_models.py`, `setup_sounds.py` | pinned manifests and downloaders; environments for singing (`venv_sing.txt`, `fetch_singing.py`, `fetch_voicevox.py`) and for re-running the MOSS-Music evaluation (`venv_moss.txt`, `fetch_moss.py`) |
 
 Nothing large is committed: model weights, sound libraries, generated audio and analyses live in gitignored
 folders (`ext/`, `work/`, `*.out/`).
@@ -158,6 +166,7 @@ folders (`ext/`, `work/`, `*.out/`).
 | [TinySoundFont](https://pypi.org/project/tinysoundfont/) | rendering SoundFonts | MIT |
 | [sfizz](https://sfz.tools/sfizz/) | rendering SFZ instrument libraries | BSD-2-Clause |
 | [SoulX-Singer](https://github.com/Soul-AILab/SoulX-Singer) code and weights | singing voice synthesis (its two example prompt voices) | Apache-2.0 |
+| [VOICEVOX ENGINE](https://github.com/VOICEVOX/voicevox_engine) and its voices | Japanese singing | engine LGPL-3.0 (dual-licensed); each voice under its character's terms, which ask for a credit such as "VOICEVOX:" plus the character's name |
 | [g2p_en](https://github.com/Kyubyong/g2p), [NLTK](https://www.nltk.org/) with CMUdict 0.6 and the averaged perceptron tagger | English pronunciation | Apache-2.0; CMUdict use unrestricted (acknowledgement requested); tagger MIT |
 | sampled instrument libraries (Virtual Playing Orchestra, Salamander Grand Piano, Karoryfer sets, yukishami, SCC Taiko, ...) | instrument sounds | per library, listed in `setup/sounds_manifest.json` (CC0, CC BY, CC BY-SA, free-use terms); renders made with the CC BY-SA taiko may need to carry that licence |
 

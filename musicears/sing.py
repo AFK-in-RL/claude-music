@@ -107,20 +107,33 @@ def english_token(word, phones):
     return "en_" + "-".join(ph), warn
 
 
+def groups(notes):
+    """Phrases of notes [[start, dur, midi, syllable]]: a rest of SEG_REST_S or more ends one. A phrase that
+    would last longer than SEG_MAX_S is split before the note after its longest rest (the latest, if several
+    are equal), never before a '-' (it continues a word); fast lines with only short breaths used to be cut
+    before whatever note crossed the limit."""
+    out, cur = [], []
+    for n in sorted(notes, key=lambda n: n[0]):
+        if cur and n[0] - (cur[-1][0] + cur[-1][1]) >= SEG_REST_S - 1e-9:
+            out.append(cur); cur = []
+        cur.append(n)
+        while cur[-1][0] + cur[-1][1] - cur[0][0] > SEG_MAX_S:
+            cands = [j for j in range(1, len(cur)) if cur[j][3] != "-"]
+            if not cands:
+                raise ValueError(f"note at {cur[0][0]:.2f} s: one word held for over {SEG_MAX_S:g} s")
+            j = max(cands, key=lambda j: (cur[j][0] - (cur[j - 1][0] + cur[j - 1][1]), j))
+            out.append(cur[:j]); cur = cur[j:]
+    if cur:
+        out.append(cur)
+    return out
+
+
 def segments(notes, language):
     """notes [[start, dur, midi, syllable]] -> SoulX-Singer metadata segments and a list of warnings."""
     phones = _phone_set()
     token = mandarin_token if language == "Mandarin" else english_token
-    notes = sorted(notes, key=lambda n: n[0])
-    groups, cur = [], []
-    for n in notes:
-        if cur and (n[0] - (cur[-1][0] + cur[-1][1]) >= SEG_REST_S - 1e-9 or n[0] + n[1] - cur[0][0] > SEG_MAX_S):
-            groups.append(cur); cur = []
-        cur.append(n)
-    if cur:
-        groups.append(cur)
     out, warn = [], []
-    for g in groups:
+    for g in groups(notes):
         t0 = max(0.0, g[0][0] - LEAD_S)
         toks, durs, pitches, types, text = [], [], [], [], []
         t = t0

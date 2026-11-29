@@ -1,4 +1,5 @@
-"""Render a 'singer' part (notes with lyrics) through musicears.sing (SoulX-Singer) in .venv_sing.
+"""Render a 'singer' part (notes with lyrics) through musicears.sing (SoulX-Singer) in .venv_sing, or, for
+Japanese, through musicears.voicevox (the VOICEVOX engine, called from this environment).
 
 The notes are passed at their written times (score.sec; no timing humanisation, so the syllables stay on the
 grid), each lasting its written length unless the next note starts more than 10 ms later (a rest). The sung audio
@@ -31,11 +32,24 @@ def request(score, part):
 
 def render_singer(score, part, total):
     req = request(score, part)
-    # the key covers the synthesis code too: a change to musicears/sing.py (segmenting, lead-in) re-renders
+    japanese = part.language == "Japanese"
+    # the key covers the synthesis code too: a change to musicears/sing.py (segmenting, lead-in) re-renders;
+    # for Japanese also musicears/voicevox.py and the engine's manifest (its version)
     code = open(os.path.join(ROOT, "musicears", "sing.py"), "rb").read()
+    if japanese:
+        from musicears import voicevox
+        code += open(os.path.join(ROOT, "musicears", "voicevox.py"), "rb").read()
+        man = os.path.join(os.path.dirname(voicevox.ENGINE), "engine_manifest.json")
+        code += open(man, "rb").read() if os.path.exists(man) else b""
     key = hashlib.sha1(json.dumps(req, ensure_ascii=False, sort_keys=True).encode("utf-8") + code).hexdigest()[:16]
     d = os.path.join(WORK, "sing_cache"); os.makedirs(d, exist_ok=True)
     wav = os.path.join(d, key + ".wav")
+    if not os.path.exists(wav) and japanese:
+        if not str(part.voice).isdigit():
+            raise ValueError(f"{part.name}: Japanese is sung by VOICEVOX: set Part.voice to a style id "
+                             f"(python -u -m musicears.voicevox styles), not {part.voice!r}")
+        y, sr = voicevox.sing(req["notes"], int(part.voice))
+        sf.write(wav + ".tmp.wav", y, sr); os.replace(wav + ".tmp.wav", wav)
     if not os.path.exists(wav):
         spec = os.path.join(d, key + ".json")
         with open(spec, "w", encoding="utf-8") as f:

@@ -10,8 +10,9 @@
   voices); static checks and a critique of each melody line.
 - Rendering from sampled libraries (orchestral performance patches by default, sustain patches one flag away),
   sfizz with a fix for stuck voices, mixing to loudness targets, MIDI, WAV and MP3 export.
-- Singing in Mandarin and English through SoulX-Singer, seeded per phrase with alternative takes, checked by
-  pitch per note and a Whisper transcript per phrase.
+- Singing in Mandarin and English through SoulX-Singer, seeded per phrase with alternative takes, and in
+  Japanese through the VOICEVOX engine (kana lyrics, about 70 voices), checked by pitch per note and a Whisper
+  transcript per phrase.
 - Verification by listening back (beats, chords, pitch content, melody audibility per section), a per-section
   report, texture measures, and a listener-feedback log.
 - A Claude Code skill (`skill/musicears`, installed by `install_skill.py`) with the API, style guides and the

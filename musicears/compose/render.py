@@ -139,7 +139,8 @@ def render_sources(score, sound="GeneralUser-GS.sf2"):
         if p.instrument.name == "singer":
             from .singer import render_singer
             y = render_singer(score, p, total)
-            used[name] = f"musicears.sing (SoulX-Singer, voice {p.voice}, {p.language})"
+            used[name] = (f"musicears.voicevox (VOICEVOX style {p.voice}, Japanese; credit 'VOICEVOX:<character>')"
+                          if p.language == "Japanese" else f"musicears.sing (SoulX-Singer, voice {p.voice}, {p.language})")
         if y is None and src and src["kind"] == "sfz":
             try:
                 y = sfz.render_part_sfz(score, p, total, src["path"], src["transpose"], src["lo"], src["hi"],

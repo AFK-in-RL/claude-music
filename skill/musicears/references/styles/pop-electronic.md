@@ -52,3 +52,18 @@ be a riff; give it role melody so the mixer and verify treat it as the reference
 Beat F should be near 1.0 with a four-on-the-floor kick; if not, the kick is masked by the bass (lower the bass
 level or move it off the kick's onsets). With repetitive loops, the repetition report will show many matches at
 4- and 8-bar offsets: that is the form working.
+
+## VOCALOID-style piano rock
+
+- 140-170 BPM, 4/4; a 16th-note piano riff (root, fifth, octave or seventh, tenth per beat) for the intro and
+  interludes, band entering after 4 bars; distortion guitar power chords in eighths and a `rock` groove in the
+  chorus, `pop8` in the verses, a half-time bridge, a snare run into each chorus.
+- Harmony: the "royal road" IV-V-iii-vi (Cmaj7 D Bm7 Em7 in G) for the chorus, the "marusa" progression
+  IVmaj7-III7-vim7-I7 (Cmaj7 B7 Em7 G7) for the verses.
+- Melody: one mora or syllable per eighth in the verses; a chorus hook of quarter notes (four bars) that rises
+  and glides down, played by glockenspiel two octaves up in the intro and interludes so it is known before it
+  is sung.
+- Keep chorus keyboards out of the voice's octave: eighth-note chords around the tune measured 3.5 notes a
+  beat (`sections.txt`), where a listener of this project called 3.3 busy; quarter chords from E3 measured 1.1.
+- When the score is moved to another key for another singer, keep guitar and bass at their lowest open strings
+  (power chords from E2, bass from E1) and piano chords from E3, or they fall into mud.
