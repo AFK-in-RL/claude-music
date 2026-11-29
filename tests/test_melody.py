@@ -115,3 +115,28 @@ def test_held_windows_and_chord_tone_below():
     fig = ml.parse("D5:.75 F5:.25 Bb5:1 Bb5:.75 F5:.25 D5:1")
     low = ml.chord_tone_below(fig, s, 0)
     assert [p for p, _ in low] == [th.midi(n) for n in ("Bb4", "D5", "F5", "F5", "D5", "Bb4")]
+
+
+def test_phrase_variety_flags_lines_that_all_start_alike():
+    """Eight lines that all start on the half beat with two eighths are flagged; the same lines given roles
+    (a long first note on the beat, a rest of a beat then a leap, a pickup) are not."""
+    from musicears.compose import Score
+    from musicears.compose.melody import phrase_variety
+    alike = Score("t", bpm=120)
+    alike.section("Verse", 0)
+    v = alike.part("v", "flute", role="melody")
+    for k in range(8):
+        v.line(8 * k, "r:.5 D5:.5 E5:.5 F#5:1 E5:.5 D5:.5 B4:.5 | A4:.5 B4:.5 D5:.5 C#5:1.5 r:1")
+    out = phrase_variety(v, alike)
+    assert out and out[0][0] == "warn" and "8 of 8" in out[0][1]
+    varied = Score("t", bpm=120)
+    varied.section("Verse", 0)
+    w = varied.part("v", "flute", role="melody")
+    starts = ["D5:1.5 B4:.5 A4:.5 B4:.5 D5:1 | C#5:.5 A4:.5 C#5:.5 E5:.5 C#5:1.5 r:.5",
+              "r:1 B4:.5 G5:1.5 F#5:.5 E5:.5 | C#5:1.5 E5:.5 F#5:.5 E5:1 r:.5",
+              "r:.5 D5:.5 E5:.5 F#5:1 E5:.5 D5:.5 B4:.5 | A4:.5 B4:.5 D5:.5 C#5:1.5 r:1",
+              "B4:.5 E5:.5 G5:1 F#5:1.5 r:.5 | A#4:.5 C#5:.5 E5:.5 F#5:1 E5:1 r:.5"]
+    for k in range(8):
+        w.line(8 * k, starts[k % 4])
+    out = phrase_variety(w, varied)
+    assert out and out[0][0] == "info"

@@ -312,6 +312,50 @@ def _line(part):
     return [by[k] for k in sorted(by)]
 
 
+PHRASE_REST = 0.5          # a rest of at least this many beats ends a phrase (a sung line)
+SAME_START_SHARE = 0.75    # warn when this share of a section's phrases start the same way
+
+
+def phrase_variety(part, score):
+    """Do a section's lines all start alike? Per section with 6 or more phrases: the share of phrases that start
+    at the same place in the bar with the same first two durations, and the pitch span all of them stay in.
+    Verses where 22 of 24 lines started on the half beat after a rest with three eighths, each line rising a
+    few steps and falling inside A4-G5, were heard as "the tune in the middle hardly changes"."""
+    ns = _line(part)
+    if not ns or not score.sections:
+        return []
+    meters = {m for _, m in score.meter_pts}
+    bar_len = (lambda m: m[0] * 4 / m[1])(next(iter(meters))) if len(meters) == 1 else None
+    phrases, cur = [], [ns[0]]
+    for a, b in zip(ns, ns[1:]):
+        if b.beat - (a.beat + a.dur) >= PHRASE_REST - 1e-9:
+            phrases.append(cur); cur = []
+        cur.append(b)
+    phrases.append(cur)
+    secs = sorted(score.sections, key=lambda x: x[1]) + [("end", float("inf"))]
+    out = []
+    for (sname, s0), (_, s1) in zip(secs, secs[1:]):
+        ph = [p for p in phrases if s0 - 1e-9 <= p[0].beat < s1 - 1e-9 and len(p) >= 3]
+        if len(ph) < 6:
+            continue
+        sig = lambda p: (round(p[0].beat % bar_len, 3) if bar_len else None, tuple(round(n.dur, 3) for n in p[:2]))
+        counts = {}
+        for p in ph:
+            counts[sig(p)] = counts.get(sig(p), 0) + 1
+        top, k = max(counts.items(), key=lambda kv: kv[1])
+        lo, hi = min(n.pitch for p in ph for n in p), max(n.pitch for p in ph for n in p)
+        where = f"beat {top[0] + 1:g}" if top[0] is not None else "the same place"
+        msg = (f"{part.name}, {sname}: {k} of {len(ph)} phrases start the same way ({where}, then "
+               f"{' '.join(f'{d:g}' for d in top[1])}); all inside {spell(lo, score, s0)}-{spell(hi, score, s0)}")
+        if k / len(ph) >= SAME_START_SHARE:
+            out.append(("warn", msg + ": the lines sound alike. Vary how they start (on the beat with a long note, "
+                                      "after a beat's rest, from a pickup) and give pairs of lines their own role: "
+                                      "a statement, its sequence higher, a contrasting pair, a climb"))
+        else:
+            out.append(("info", msg))
+    return out
+
+
 def critique(part, score):
     """Statistics and suggestions for a melody line, from common melody-writing guidance: range, steps against
     leaps, recovery after large leaps (step back the other way), a single high point, repeated notes, rhythm
@@ -400,4 +444,4 @@ def critique(part, score):
     out.append(("info", f"{name}: {len(ends)} phrase ends (long notes or before rests), {len(on_stable)} on scale "
                         f"degrees 1, 3 or 5; the last note {nm(ps[-1])} is "
                         + ("the tonic" if last_ok else f"not the tonic ({spell(t + 60, score, ns[-1].beat)[:-1]})")))
-    return out
+    return out + phrase_variety(part, score)

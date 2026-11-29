@@ -51,7 +51,8 @@ def main():
         if j - i < sr:
             continue
         lv, lr = meter.integrated_loudness(voice[i:j]), meter.integrated_loudness(rest[i:j])
-        if not np.isfinite(lv) or lv < lr - 30:
+        sung = any(b0 - 1e-9 <= n.beat < b1 - 1e-9 for k in lead for n in s.parts[k].notes)
+        if not sung or not np.isfinite(lv):      # only a held note or its release from the section before
             print(f"  {name:14s} {'-':>9s} {lr:9.1f} {'(no lead)':>11s}")
             continue
         print(f"  {name:14s} {lv:9.1f} {lr:9.1f} {lv - lr:+11.1f}")

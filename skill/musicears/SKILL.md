@@ -83,7 +83,7 @@ Taste is the listener's. Before planning, look for a style profile: `musicears-s
    ```
    {{CORE_PY}} -u -m musicears.compose.build <name>.py
    ```
-   Read `check.txt`. Errors (a one-note instrument playing chords) stop the build. Treat warnings as questions: parallel octaves may be an intended doubling; out-of-range notes are usually mistakes. Each melody part also gets a critique (range, steps against leaps, recovery after large leaps, the high point, recurring figures, phrase endings); revise the tune when it says the line has no recurring figure, an unrecovered leap or no clear peak, unless that is what you meant.
+   Read `check.txt`. Errors (a one-note instrument playing chords) stop the build. Treat warnings as questions: parallel octaves may be an intended doubling; out-of-range notes are usually mistakes. Each melody part also gets a critique (range, steps against leaps, recovery after large leaps, the high point, recurring figures, phrase endings); revise the tune when it says the line has no recurring figure, an unrecovered leap or no clear peak, or that most lines of a section start the same way (heard as a flat verse), unless that is what you meant.
    For a song, check the voice against everything else, section by section (default target: +3 LU or more wherever it sings):
    ```
    {{CORE_PY}} -u {{ROOT}}/dev/vocal_balance.py <name>.py
@@ -110,6 +110,8 @@ Taste is the listener's. Before planning, look for a style profile: `musicears-s
    When what they say is lasting taste rather than a comment on this piece ("too high for me", "I like it ornate", "always more voice"), offer to add it to their style profile (`references/style-profile.md`).
 
 Keep everything the user may want later (the .py score, outputs) in their project folder, not in a temp directory.
+
+When other work depends on a piece (a video, subtitles, a translation, another session), save each revision under a new file name instead of overwriting the one in use, tell that work before you change anything it reads and again when the new files are ready (what changed, by bar; what did not), and check what you hand over against the score by program: a lyric table's lines and bar numbers against the piece's own lines, not by eye.
 
 ## Limits to state plainly
 

@@ -28,6 +28,18 @@ tune will be hard to remember.
 - Song forms reuse whole phrases: verse and chorus contrast in register and rhythm (chorus higher, longer notes or
   a repeated hook), and the chorus usually holds the highest note of the song.
 
+## Lines within a section
+
+A verse whose lines all start the same way (22 of 24 lines on the half beat with two eighths) and stay in the
+same sixth, each rising a few steps and falling, was heard as "the tune in the middle hardly changes", even
+after its lines were shortened. Give pairs of lines a role:
+- lines 1-2, the statement: start on the beat with a long note, low;
+- lines 3-4, the same shape a third higher (a sequence: direction without new material);
+- lines 5-6, the contrast: start after a beat's rest, leap (a sixth), hold a note across the beat;
+- lines 7-8, the climb: eighths driving to the section's peak (under the chorus's), settling on the dominant.
+`check.txt` reports, per section, how many phrases start at the same place in the bar with the same first
+two durations (`melody.phrase_variety`), and warns at three quarters or more.
+
 ## Contour
 
 - Move mostly by step (the critique reports the share; under 30% is angular) and use leaps as events.

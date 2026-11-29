@@ -58,6 +58,11 @@ standard was a lyric that reads as a poem when taken off the music. What got the
   left room for long notes, placed differently in each line; a short-short-long motif and its sequence in
   the first half, a higher, more lyrical second half with the verse's peak (below the chorus's), fixed it.
   Cut words before squeezing notes: every line got shorter and lost nothing.
+- Shorter lines were not enough on their own: the same verse was still "flat in the middle" while every line
+  started the same way. See "Lines within a section" in melody.md.
+- Check consonants a new melody exposes: an unvoiced first mora (fu) on half a beat before a leap was heard as
+  ku, and a long note on a mora ending in o before a word starting with u grew an extra o. Re-check the words
+  (dev/check_singing.py) after every melody change, not only after changing the words.
 
 - The long and high notes belong to the stressed content word or its vowel, never to a particle: a hook once
   put its peak on "no" of "kamome no"; moving it to "me" of kamome and "yu" of jiyuu fixed it.
