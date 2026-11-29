@@ -141,6 +141,10 @@ def _lyrics(notes):
     return out
 
 
+MIN_REST_FRAMES = 3      # a shorter gap joins the note before it: a 1-frame rest left by rounding the note
+                         # times made the engine fail (HTTP 500, phonemes and notes of unequal length)
+
+
 def score(notes, fps, t0):
     """One phrase [[start_s, dur_s, midi, kana]] -> the engine's Score, frames counted from t0 (each note's
     edges rounded on the absolute time, so lengths do not drift)."""
@@ -148,7 +152,9 @@ def score(notes, fps, t0):
     out, cur = [], 0
     for n, ly in zip(notes, _lyrics(notes)):
         a, b = f(n[0]), f(n[0] + n[1])
-        if a > cur:
+        if 0 < a - cur < MIN_REST_FRAMES and out and out[-1]["key"] is not None:
+            out[-1]["frame_length"] += a - cur
+        elif a > cur:
             out.append({"key": None, "frame_length": a - cur, "lyric": ""})
         if b <= a:
             raise ValueError(f"note at {n[0]:.2f} s is shorter than one frame (1/{fps:g} s)")
@@ -158,11 +164,50 @@ def score(notes, fps, t0):
     return {"notes": out}
 
 
-def sing(notes, voice):
+GLIDE_FRAMES = 5         # exact pitch: frames of the glide between two notes (about 53 ms, a quick portamento)
+VIB_DELAY_S, VIB_RISE_S, VIB_CENTS, VIB_HZ = 0.3, 0.25, 30.0, 6.0   # exact pitch: vibrato on notes held longer
+VIB_MIN_S = 0.4
+
+
+def exact_f0(sc, q, fps):
+    """Replace the teacher's pitch with the score's: flat on each note, a GLIDE_FRAMES cosine glide where one
+    note runs into the next, and a programmed vibrato on notes of VIB_MIN_S or more (starting VIB_DELAY_S in,
+    rising to VIB_CENTS over VIB_RISE_S). This is the sound of an untuned VOCALOID part: exact steps and
+    regular vibrato, where the teacher sings like a person (overshoot, drift). Rests keep the teacher's
+    curve, unvoiced frames stay unvoiced."""
+    f0 = np.asarray(q["f0"], float)
+    key = np.full(len(f0), np.nan)
+    spans, pos = [], 0
+    for n in sc["notes"]:
+        a, b = pos, pos + n["frame_length"]
+        if n["key"] is not None:
+            key[a:b] = n["key"]; spans.append((a, b, n["key"]))
+        pos = b
+    out = key.copy()
+    h = GLIDE_FRAMES / 2
+    for (a0, b0, k0), (a1, b1, k1) in zip(spans, spans[1:]):
+        if a1 == b0 and k1 != k0:
+            for j in range(-int(h), int(np.ceil(h))):
+                if 0 <= b0 + j < len(out):
+                    x = (j + h + 0.5) / GLIDE_FRAMES
+                    out[b0 + j] = k0 + (k1 - k0) * (1 - np.cos(np.pi * x)) / 2
+    for a, b, k in spans:
+        if (b - a) / fps >= VIB_MIN_S:
+            t = np.arange(b - a) / fps
+            depth = np.clip((t - VIB_DELAY_S) / VIB_RISE_S, 0, 1) * VIB_CENTS / 100
+            out[a:b] += depth * np.sin(2 * np.pi * VIB_HZ * np.maximum(t - VIB_DELAY_S, 0))
+    hz = np.where(np.isnan(out), f0, 440.0 * 2 ** ((out - 69) / 12))
+    return dict(q, f0=np.where(f0 <= 0, 0.0, hz).tolist())
+
+
+def sing(notes, voice, pitch="teacher"):
     """notes [[start_s, dur_s, midi, kana]] -> (audio, sample rate): each phrase (musicears.sing.groups) is
-    queried with the singing teacher and rendered in style `voice`, then placed at its time."""
+    queried with the singing teacher and rendered in style `voice`, then placed at its time. pitch: "teacher"
+    (its natural curve) or "exact" (exact_f0: the VOCALOID sound)."""
     import io, soundfile as sf
     voice = int(voice)
+    if pitch not in ("teacher", "exact"):
+        raise ValueError(f"pitch must be 'teacher' or 'exact', not {pitch!r}")
     with engine():
         fps, tid = frame_rate(), teacher()
         known = {s[0]: s for s in styles()}
@@ -171,7 +216,10 @@ def sing(notes, voice):
         pieces = []
         for g in groups(notes):
             t0 = g[0][0] - LEAD_S                 # may be negative: the score must open with a rest
-            q = json.loads(_call("/sing_frame_audio_query", score(g, fps, t0), speaker=tid))
+            sc = score(g, fps, t0)
+            q = json.loads(_call("/sing_frame_audio_query", sc, speaker=tid))
+            if pitch == "exact":
+                q = exact_f0(sc, q, fps)
             y, sr = sf.read(io.BytesIO(_call("/frame_synthesis", q, speaker=voice)), dtype="float32")
             pieces.append((t0, y if y.ndim == 1 else y.mean(axis=1), sr))
     sr = pieces[0][2]

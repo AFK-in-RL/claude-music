@@ -29,6 +29,8 @@ def test_score_frames_rests_and_holds():
     assert [n["lyric"] for n in sc] == ["", KA, A, "", KI + SMALL_YO, ""]
     starts = [sum(n["frame_length"] for n in sc[:i]) for i in range(len(sc))]
     assert starts[4] == round((2.0 - (1.0 - vv.LEAD_S)) * fps)          # no drift from the rounding
+    tiny = vv.score([[1.0, 0.3571, 60, KA], [1.369, 0.3, 62, KA]], fps, 0.7)["notes"]   # a gap of about one frame
+    assert [n["key"] for n in tiny] == [None, 60, 62, None]                              # joined, not a rest
     with pytest.raises(ValueError):
         vv.score([[0.5, 0.4, 60, "-"]], fps, 0.0)
     with pytest.raises(ValueError):
@@ -58,3 +60,24 @@ def test_japanese_part_lyrics_and_written_text():
     v.lyrics(0, KI + SMALL_YO + KA + " - " + N, written="x")
     assert [n.lyric for n in v.notes] == [KI + SMALL_YO, KA, "-", N]
     assert v.texts == [(0.5, "x")]                                          # at the first sung note
+
+
+def test_exact_pitch_steps_glides_and_vibrato():
+    """exact_f0: flat at the note's pitch, a short glide where notes join, vibrato only on held notes, the
+    teacher's curve kept in rests and unvoiced frames left unvoiced."""
+    import numpy as np
+    fps = 93.75
+    sc = {"notes": [{"key": None, "frame_length": 10, "lyric": ""}, {"key": 69, "frame_length": 20, "lyric": "a"},
+                    {"key": 71, "frame_length": 80, "lyric": "a"}, {"key": None, "frame_length": 10, "lyric": ""}]}
+    teacher = [300.0] * 120
+    teacher[50] = 0.0                                                    # an unvoiced frame
+    f0 = np.array(vv.exact_f0(sc, {"f0": teacher}, fps)["f0"])
+    cents = lambda hz, key: 1200 * np.log2(hz / (440 * 2 ** ((key - 69) / 12)))
+    assert np.all(f0[:10] == 300.0) and np.all(f0[110:] == 300.0)        # rests: the teacher's curve
+    assert np.allclose(cents(f0[12:27], 69), 0, atol=1e-6)               # flat on the first note
+    assert 0 < cents(f0[30], 69) < 200                                   # mid-glide at the join
+    assert f0[50] == 0.0                                                  # unvoiced stays unvoiced
+    held = cents(np.delete(f0[33:33 + int(vv.VIB_DELAY_S * fps) - 2], 50 - 33), 71)   # without the unvoiced one
+    assert np.allclose(held, 0, atol=1e-6)                                # no vibrato before the delay
+    late = cents(f0[100:110], 71)
+    assert 10 < np.max(np.abs(late)) <= vv.VIB_CENTS + 1e-6               # vibrato on the held note

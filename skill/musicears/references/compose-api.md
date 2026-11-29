@@ -148,6 +148,12 @@ v.lyrics(80, "<kana, one mora per note>", written="<the line as normally written
 - A mora that starts with a vowel right after another vowel is glided into it (nai-ao came out "naiyao",
   no-asa "nowasa"); a sixteenth of silence before it keeps it apart (both then heard right in every chorus).
 - Credit published audio as the character's terms ask, e.g. "VOICEVOX:Namine Ritsu" in its Japanese name.
+- `v.sung_pitch = "exact"` replaces the teacher's natural pitch curve with the score's: flat notes, a 53 ms
+  glide between joined notes, a 6 Hz vibrato of 30 cents on notes of 0.4 s or more after 0.3 s. That is the
+  sound of an untuned VOCALOID part (Hatsune Miku, Kasane Teto); the teacher sounds like a person. A listener
+  asked for the VOCALOID sound after hearing the teacher's curve at G4-D5: they found no VOCALOID style in it.
+  Voices tried with exact pitch up to A5: all 12 kept pitch and words; brightest by spectral centroid 3054
+  (about 3.5 kHz), then 3046, 3003, 3043, 3002 (dev scripts in the piece folder; let the listener choose).
 A 150 BPM test song (452 notes, 22 phrases): the teacher's pitch within 50 cents for 94-95% of the notes;
 every line transcribed with its words right after the two fixes above (character error rate 6%, all of it
 script: the transcript writes some words in katakana or with a homophone kanji).

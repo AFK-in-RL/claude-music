@@ -53,7 +53,20 @@ Beat F should be near 1.0 with a four-on-the-floor kick; if not, the kick is mas
 level or move it off the kick's onsets). With repetitive loops, the repetition report will show many matches at
 4- and 8-bar offsets: that is the form working.
 
-## VOCALOID-style piano rock
+## VOCALOID-style J-pop
+
+What makes it heard as VOCALOID (Hatsune Miku, Kasane Teto) is first the voice: high (verses F#4-E5, chorus
+D5-A5 and up), exact pitch (`sung_pitch = "exact"` for a VOICEVOX singer) and a bright voice. A first version
+with the natural pitch curve at G4-D5 over piano rock was judged to have no VOCALOID style at all. Then the
+arrangement: J-pop is ornate. What worked without burying the tune (sections.txt 0.1-0.8 notes a beat around
+it): 16th string runs into each phrase and into the chorus's held rests, brass hits in those rests, celesta
+arpeggios above the voice (from F#6), glockenspiel doubling the hook an octave up (on the voice's onsets, so
+it adds no clutter), a saw lead for the instrumental hook, orchestra hits on section starts, choir in the
+last chorus, four-on-the-floor drums with open hats on the offbeats in the chorus, 16th hats in the verses,
+and the last chorus a semitone up, reached through its dominant (A7 then Bb7 into E-flat).
+Ornaments sit at -5 to -12 LU: at -8 to -14 they were drowned by drums, bass and piano.
+
+### Piano rock basics
 
 - 140-170 BPM, 4/4; a 16th-note piano riff (root, fifth, octave or seventh, tenth per beat) for the intro and
   interludes, band entering after 4 bars; distortion guitar power chords in eighths and a `rock` groove in the

@@ -63,7 +63,9 @@ class Part:
     mix_with: str | None = None  # share this other part's mix gain, solved on both together (a passage split off
                                  # to its own part, e.g. a legato trio, leaves the balance as it was)
     language: str = "Mandarin"   # 'singer' parts: language of the lyrics (musicears.sing)
-    voice: str = "zh"            # 'singer' parts: timbre prompt (musicears.sing.VOICES)
+    voice: str = "zh"            # 'singer' parts: timbre prompt (musicears.sing.VOICES) or VOICEVOX style id
+    sung_pitch: str = "teacher"  # Japanese (VOICEVOX): "teacher" (a natural curve) or "exact" (score pitch with
+                                 # quick glides and programmed vibrato: the sound of an untuned VOCALOID part)
     texts: list = field(default_factory=list)   # 'singer' parts: (beat, written line) from Part.lyrics(written=)
     takes: dict = field(default_factory=dict)  # 'singer' parts: {phrase number: take}; the synthesis is random
                                  # but seeded per phrase, take 0 by default; another take is another rendition

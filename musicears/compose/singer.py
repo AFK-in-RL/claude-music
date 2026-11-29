@@ -24,6 +24,8 @@ def request(score, part):
         t1 = score.sec(swing_beat(n.beat + n.dur, ratio))
         notes.append([round(t0, 4), round(t1 - t0, 4), int(n.pitch), n.lyric])
     req = {"language": part.language, "voice": part.voice, "notes": notes}
+    if part.language == "Japanese":
+        req["pitch"] = part.sung_pitch
     if part.takes:
         n = max(part.takes) + 1
         req["takes"] = [int(part.takes.get(i, 0)) for i in range(n)]
@@ -48,7 +50,7 @@ def render_singer(score, part, total):
         if not str(part.voice).isdigit():
             raise ValueError(f"{part.name}: Japanese is sung by VOICEVOX: set Part.voice to a style id "
                              f"(python -u -m musicears.voicevox styles), not {part.voice!r}")
-        y, sr = voicevox.sing(req["notes"], int(part.voice))
+        y, sr = voicevox.sing(req["notes"], int(part.voice), pitch=part.sung_pitch)
         sf.write(wav + ".tmp.wav", y, sr); os.replace(wav + ".tmp.wav", wav)
     if not os.path.exists(wav):
         spec = os.path.join(d, key + ".json")
