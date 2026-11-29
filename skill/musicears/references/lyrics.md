@@ -50,6 +50,12 @@ standard was a lyric that reads as a poem when taken off the music. What got the
 
 ## Fit the words to the notes
 
+- A verse is sung, not read out: 13-14 morae on straight eighths in every 2-bar line, over a line that hardly
+  moved, was heard as "reading a lot of words on a melody that barely changes". 9-12 morae a line at 168 BPM
+  left room for long notes, placed differently in each line; a short-short-long motif and its sequence in
+  the first half, a higher, more lyrical second half with the verse's peak (below the chorus's), fixed it.
+  Cut words before squeezing notes: every line got shorter and lost nothing.
+
 - The long and high notes belong to the stressed content word or its vowel, never to a particle: a hook once
   put its peak on "no" of "kamome no"; moving it to "me" of kamome and "yu" of jiyuu fixed it.
 - Write the hook line first, then the rest; count syllables or morae per note before writing the melody of
