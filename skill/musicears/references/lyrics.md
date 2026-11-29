@@ -4,6 +4,20 @@ A lyric can be correct sentence by sentence and still not feel like a lyric. A f
 here was judged exactly that: right in every word, "no feel of a lyric". It read like a calm essay. What was
 wrong, and what fixed it:
 
+## A lyric is also a poem
+
+The second draft (spoken, addressed, a changing refrain) was still judged thin in its third verse; the asked
+standard was a lyric that reads as a poem when taken off the music. What got there:
+- one arc for the whole song, in time or place (here a single night: born at night, a thousand lit windows,
+  the calm sea before dawn, daybreak), so every verse is a step, not a new topic;
+- the title's image at the centre and earned late (the blues have names, gunjou and ruri; the blue between
+  them has none; the last chorus becomes it);
+- every line an image or a turn; no filler ("nante sa", a word said twice to fill a bar);
+- small changes that carry the story: the chorus's last word moves from kimi to (with you) to kimi wa
+  (you will) to kimi ni (to you).
+- Verses longer than the chorus (8 lines and a 2-line pre-chorus against a 6-line chorus): with 4-line
+  verses the listener found the verses too short for the chorus.
+
 ## Show, do not explain
 
 - Write scenes, things and actions (a white screen at midnight, a typed "hello", a window closing, a gull

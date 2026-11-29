@@ -28,7 +28,8 @@ Profiles are never part of the skill folder: reinstalling the skill replaces tha
 | voice over the accompaniment (songs) | +3 LU or more in every sung section (`dev/vocal_balance.py`) | +0.5 to +1.4 LU in the choruses was "a little quiet" |
 | VOCALOID-style voice | VOICEVOX, exact pitch, bright voice (3054), chorus top about F#5-G5 | the natural curve at G4-D5 had "no VOCALOID style"; a chorus at D5-A5 was "a little too high" |
 | arrangement | ornate is welcome (full orchestra, runs, hits, harmony vocals) if the tune stays clear | "more instruments, more gorgeous; use the whole orchestra" |
-| lyrics | written to be sung (`references/lyrics.md`): scenes, an unresolved want, spoken to someone, a refrain that changes | an essay-like lyric was "correct, but no feel of a lyric" |
+| lyrics | written to be sung and to read as a poem (`references/lyrics.md`): one arc, scenes, an unresolved want, spoken to someone, a refrain that changes | an essay-like lyric was "correct, but no feel of a lyric"; a looser third verse was "watery" |
+| song form | verses longer than the chorus (16 bars and a 4-bar pre-chorus against 16) | "the verses are too short next to the chorus" |
 | brass writing | real divisi (two or three lines), no repeated notes a player cannot tongue fast | "the brass sounds like one voice"; "the same note twice in a row is hard to play" |
 
 ## Template
