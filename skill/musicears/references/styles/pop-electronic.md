@@ -55,8 +55,8 @@ level or move it off the kick's onsets). With repetitive loops, the repetition r
 
 ## VOCALOID-style J-pop
 
-What makes it heard as VOCALOID (Hatsune Miku, Kasane Teto) is first the voice: high (verses F#4-E5, chorus
-D5-A5 and up), exact pitch (`sung_pitch = "exact"` for a VOICEVOX singer) and a bright voice. A first version
+What makes it heard as VOCALOID (Hatsune Miku, Kasane Teto) is first the voice: high (verses about D#4-C#5,
+chorus up to F#5-G5; D5-A5 was "a little too high" for the listener who asked; the style profile decides), exact pitch (`sung_pitch = "exact"` for a VOICEVOX singer) and a bright voice. A first version
 with the natural pitch curve at G4-D5 over piano rock was judged to have no VOCALOID style at all. Then the
 arrangement: J-pop is ornate. What worked without burying the tune (sections.txt 0.1-0.8 notes a beat around
 it): 16th string runs into each phrase and into the chorus's held rests, brass hits in those rests, celesta
@@ -65,6 +65,28 @@ it adds no clutter), a saw lead for the instrumental hook, orchestra hits on sec
 last chorus, four-on-the-floor drums with open hats on the offbeats in the chorus, 16th hats in the verses,
 and the last chorus a semitone up, reached through its dominant (A7 then Bb7 into E-flat).
 Ornaments sit at -5 to -12 LU: at -8 to -14 they were drowned by drums, bass and piano.
+
+### Symphonic J-pop
+
+Asked for "more gorgeous, use the whole orchestra", this worked with the tune still clear (0.3-2.2 notes a
+beat around it):
+- strings in sections: violins I with a long-note descant above the voice in the chorus and 16th runs into
+  phrases; violins II repeating one chord tone in eighths (kizami) for drive; violas holding the harmony;
+  cellos and basses on the bass line, cellos with a slow chromatic counter-line in verse 2; pizzicato
+  (oompah) in the verses; tremolo strings building into the last chorus;
+- winds: flutes doubling the hook an octave up and a fast flourish into each chorus; oboe answering the voice
+  in its gaps and a long descant in the bridge; clarinets holding chords low in the verses; bassoon on the
+  bridge's bass;
+- brass: horns with a counter-melody under the voice in the chorus (whole and half notes, chord thirds moving
+  by step); trumpets and trombones hitting in the chorus's held rest; trombones and tuba in the last chorus;
+- percussion and colour: timpani strokes every four bars and rolls into the choruses, a snare roll with a
+  cymbal swell into them, harp glissando into each chorus and arpeggios in the intro and bridge, glockenspiel
+  two octaves over the hook, celesta above the voice in the verses, tubular bells on each chorus's first
+  beat, choir in the bridge and last chorus; a harmony voice a third below in the choruses
+  (`melody.harmonize`), mixed 9 LU under the lead;
+- the band stays (piano, bass, drums) but under the orchestra: drums and bass at -10 and -11 LU against
+  violins I at -8 and horns at -9 (before the common offset), and the General MIDI synth lead, orchestra hit
+  and distortion guitar went: the sampled orchestra replaced them.
 
 ### Piano rock basics
 

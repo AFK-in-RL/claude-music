@@ -146,7 +146,9 @@ v.lyrics(80, "<kana, one mora per note>", written="<the line as normally written
 ```
 - Write particles as sung: ha as wa, wo as o, he as e (kana for "ha" was sung "ha" and misheard).
 - A mora that starts with a vowel right after another vowel is glided into it (nai-ao came out "naiyao",
-  no-asa "nowasa"); a sixteenth of silence before it keeps it apart (both then heard right in every chorus).
+  no-asa "nowasa"); with the teacher's pitch a sixteenth of silence before it fixed both, but with exact pitch
+  in a lower key the same gap gave the vowel a plosive onset ("pasa"): check in the song, and see
+  `references/lyrics.md` for the other traps (small tsu, homophones, vowels running together).
 - Credit published audio as the character's terms ask, e.g. "VOICEVOX:Namine Ritsu" in its Japanese name.
 - `v.sung_pitch = "exact"` replaces the teacher's natural pitch curve with the score's: flat notes, a 53 ms
   glide between joined notes, a 6 Hz vibrato of 30 cents on notes of 0.4 s or more after 0.3 s. That is the

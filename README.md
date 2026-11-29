@@ -136,6 +136,14 @@ Install the skill for Claude Code:
 .venv/Scripts/python -u -m musicears.compose.verify examples/night_ferry.py
 ```
 
+## Your own style
+
+The skill's defaults (sound set, how busy an arrangement may get, how far a voice stands over the band, how
+high a VOCALOID-style chorus goes, how lyrics read) are one listener's taste, each listed with its source in
+`skill/musicears/references/style-profile.md`. Write your own in `musicears-style.md` in a project folder, or
+in `~/.musicears/style.md` for every project (a template is in the same file); the agent reads them before
+composing, and what you ask for in the conversation overrides both.
+
 ## Repository layout
 
 | path | contents |
@@ -144,7 +152,7 @@ Install the skill for Claude Code:
 | `skill/musicears/` | the Claude Code skill (instructions and reference guides) |
 | `eval/` | blind-test generators and scorers; evaluations of repeats, performance and production measures, singing voice, lyrics and instrument presence on public datasets |
 | `examples/` | example pieces |
-| `dev/` | listening checks and probes used while developing: sung parts (`check_singing`, `audition_takes`), sound-library measurements, stuck-note detection |
+| `dev/` | listening checks and probes used while developing: sung parts (`check_singing`, `audition_takes`, `vocal_balance`), sound-library measurements, stuck-note detection |
 | `tests/` | unit tests (CPU only) |
 | `setup/`, `setup_models.py`, `setup_sounds.py` | pinned manifests and downloaders; environments for singing (`venv_sing.txt`, `fetch_singing.py`, `fetch_voicevox.py`) and for re-running the MOSS-Music evaluation (`venv_moss.txt`, `fetch_moss.py`) |
 
