@@ -1,10 +1,17 @@
-# musicears
+# Claude Music
 
-Tools that let a language-model agent (built for Claude Code) **listen to music** and **write music**, and a
-Claude Code skill that teaches the agent to use them.
+**English** | [日本語](README.ja.md)
 
-A language model cannot hear. musicears translates audio into things it can read, and lets it check its own
-compositions by listening back:
+Ears and hands for Claude: a [Claude Code](https://claude.com/claude-code) skill, and the tools behind it, for
+**listening to music** and **writing music**.
+
+A language model cannot hear. Claude Music turns a recording into text and pictures it can read; lets it write a
+score in Python, render it with sampled instruments and a singing voice, and mix it; and lets it check its own
+result by listening back with the same tools. The skill is the set of instructions that teaches the agent to use
+these tools, and how far to trust each of them. The Python package behind it is named `musicears`: that is the
+name in the commands below.
+
+## What it does
 
 - **Listening**: one command runs the analysis models over a recording and writes a plain-text report: tempo per
   section, meter, key and pitch-class profile, chords, notes per instrument class, instrument tags and scored
@@ -26,6 +33,31 @@ compositions by listening back:
   with the score (beats, bar starts, chords, pitch-class profile, melody audibility per section);
   `dev/check_singing.py` compares a sung part's pitch with the written notes and its words, phrase by phrase,
   with the lyrics. A listener-feedback log keeps judgements next to the piece they were made on.
+
+## Using it
+
+After the setup below, talk to Claude Code as usual. The skill is picked up when you give it an audio or video
+file, or ask for music:
+
+- "Listen to `song.mp3`. What key and tempo is it in, and what are the chords of the chorus?"
+- "Which instrument plays the tune at 1:19?"
+- "Write the melody of this recording out as notes."
+- "Write a two-minute march for wind band, then listen to it and fix what does not come through."
+- "Write a song in Japanese for a VOCALOID-style voice."
+
+Claude runs the tools, reads the reports and the images, and says which of its conclusions rest on strong
+evidence and which are guesses. The same tools can be run by hand:
+
+```
+# listen
+.venv_models/Scripts/python -u -m musicears.listen song.wav --out listen/song
+.venv/Scripts/python -u -m musicears.views song.wav listen/song/view 30 38 --beats listen/song/beats.json
+.venv_models/Scripts/python -u -m musicears.segment song.wav listen/song 78.7 81.8
+
+# compose (see examples/ and skill/claude-music/references/compose-api.md)
+.venv/Scripts/python -u -m musicears.compose.build examples/night_ferry.py
+.venv/Scripts/python -u -m musicears.compose.verify examples/night_ferry.py
+```
 
 ## How well it works
 
@@ -56,11 +88,13 @@ Components measured on public annotated data (scripts in `eval/`):
 | synthesised singing (pitch, words) | an English test song (17 phrases, 102 words) and a Mandarin one (32 characters) | notes within 50 cents 94% and 95%; English word error rate 5% with every phrase in its first take (Whisper per phrase) |
 | the same, Japanese (VOICEVOX) | a 150 BPM song (452 notes, 22 phrases) | notes within 50 cents 94%; every line's words heard right (character error rate 6%, all of it script variants) |
 
-Details and caveats: `skill/musicears/references/listening-guide.md`.
+Details and caveats: `skill/claude-music/references/listening-guide.md`.
 
 ## Requirements
 
-- Windows 10/11 or Linux, Python 3.12.
+- Developed and tested on Windows 11 with Python 3.12. Linux is untested. Two of the optional downloads are
+  Windows builds: sfizz, the player for the sampled instrument libraries (elsewhere, a `sfizz_render` on the
+  PATH is used), and the VOICEVOX engine (an engine already running on 127.0.0.1:50021 is used as it is).
 - For listening: an NVIDIA GPU is strongly recommended (a minute or so per 3 minutes of audio). The pinned build
   is PyTorch 2.8.0 with CUDA 12.8 (supports RTX 50-series). CPU works but is slow.
 - About 5.5 GB for the listening models (transcription, beats, tags, separation, pitch, lyrics); sound libraries
@@ -69,7 +103,8 @@ Details and caveats: `skill/musicears/references/listening-guide.md`.
 
 ## Setup
 
-Two environments are needed because the transcription model pins old versions of numpy and transformers.
+Clone this repository and run the following inside it. Two environments are needed because the transcription
+model pins old versions of numpy and transformers.
 
 ```
 python -m venv .venv
@@ -117,30 +152,18 @@ The probe's training audio (OpenMIC-2018, from the Free Music Archive) is mostly
 Commons licences, so the weights are made on your machine and never shipped. `train --open-only` uses only the
 CC BY / CC0 / public-domain clips (weaker: mean average precision 0.823).
 
-Install the skill for Claude Code:
+Install the skill for Claude Code (it is copied to `~/.claude/skills/claude-music` with this machine's paths filled
+in; `--dest DIR` installs it into a project's `.claude/skills` instead):
 
 ```
 .venv/Scripts/python install_skill.py
-```
-
-## Usage
-
-```
-# listen
-.venv_models/Scripts/python -u -m musicears.listen song.wav --out listen/song
-.venv/Scripts/python -u -m musicears.views song.wav listen/song/view 30 38 --beats listen/song/beats.json
-.venv_models/Scripts/python -u -m musicears.segment song.wav listen/song 78.7 81.8
-
-# compose (see examples/ and skill/musicears/references/compose-api.md)
-.venv/Scripts/python -u -m musicears.compose.build examples/night_ferry.py
-.venv/Scripts/python -u -m musicears.compose.verify examples/night_ferry.py
 ```
 
 ## Your own style
 
 The skill's defaults (sound set, how busy an arrangement may get, how far a voice stands over the band, how
 high a VOCALOID-style chorus goes, how lyrics read) are one listener's taste, each listed with its source in
-`skill/musicears/references/style-profile.md`. Write your own in `musicears-style.md` in a project folder, or
+`skill/claude-music/references/style-profile.md`. Write your own in `musicears-style.md` in a project folder, or
 in `~/.musicears/style.md` for every project (a template is in the same file); the agent reads them before
 composing, and what you ask for in the conversation overrides both.
 
@@ -149,7 +172,7 @@ composing, and what you ask for in the conversation overrides both.
 | path | contents |
 |---|---|
 | `musicears/` | listening (`listen`, `views`, `segment`, model wrappers) and `compose/` |
-| `skill/musicears/` | the Claude Code skill (instructions and reference guides) |
+| `skill/claude-music/` | the Claude Code skill (instructions and reference guides) |
 | `eval/` | blind-test generators and scorers; evaluations of repeats, performance and production measures, singing voice, lyrics and instrument presence on public datasets |
 | `examples/` | example pieces |
 | `dev/` | listening checks and probes used while developing: sung parts (`check_singing`, `audition_takes`, `vocal_balance`), sound-library measurements, stuck-note detection |
@@ -191,14 +214,14 @@ mostly non-commercial: evaluation only).
 
 ## Licence
 
-musicears is dual-licensed:
+Claude Music is dual-licensed:
 
 - **GNU Affero General Public License v3.0 only** (`AGPL-3.0-only`, see [LICENSE](LICENSE)). You may use, study,
   modify and share it under the AGPL. If you distribute it, or let people use a modified version over a network,
   you must make the complete corresponding source available to them under the same licence.
-- **Commercial licence**: to use musicears in a proprietary product or service without the AGPL's obligations,
+- **Commercial licence**: to use Claude Music in a proprietary product or service without the AGPL's obligations,
   obtain a commercial licence from the copyright holder (contact: see the repository owner's profile).
 
 Contributions are accepted under the terms in [CONTRIBUTING.md](CONTRIBUTING.md), which keep dual licensing
-possible. Third-party models and sound libraries are not part of musicears and keep their own licences (tables
+possible. Third-party models and sound libraries are not part of Claude Music and keep their own licences (tables
 above and in `setup/`).

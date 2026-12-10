@@ -1,4 +1,4 @@
-"""The complete example from skill/musicears/references/compose-api.md (kept identical; built by the tests)."""
+"""The complete example from skill/claude-music/references/compose-api.md (kept identical; built by the tests)."""
 from musicears.compose import Score, theory as th, patterns as pt
 
 def score():

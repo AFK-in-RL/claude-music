@@ -15,7 +15,7 @@
   transcript per phrase.
 - Verification by listening back (beats, chords, pitch content, melody audibility per section), a per-section
   report, texture measures, and a listener-feedback log.
-- A Claude Code skill (`skill/musicears`, installed by `install_skill.py`) with the API, style guides and the
+- The Claude Music skill for Claude Code (`skill/claude-music`, installed by `install_skill.py`) with the API, style guides and the
   measured reliability of every listening component; style profiles (`musicears-style.md` per project,
   `~/.musicears/style.md` per listener) override its defaults, which are listed with their sources; a guide
   to writing lyrics that sing; `dev/vocal_balance.py` for the voice against the band.

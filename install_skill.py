@@ -1,15 +1,16 @@
-"""Install the musicears skill for Claude Code (user level), pointing it at this repository.
+"""Install the Claude Music skill for Claude Code (user level), pointing it at this repository.
 
-  python install_skill.py            -> ~/.claude/skills/musicears/
-  python install_skill.py --dest DIR -> DIR/musicears/   (e.g. a project's .claude/skills)
+  python install_skill.py            -> ~/.claude/skills/claude-music/
+  python install_skill.py --dest DIR -> DIR/claude-music/   (e.g. a project's .claude/skills)
 
-Copies skill/musicears and fills the {{ROOT}}, {{CORE_PY}} and {{MODELS_PY}} placeholders with this machine's
+Copies skill/claude-music and fills the {{ROOT}}, {{CORE_PY}} and {{MODELS_PY}} placeholders with this machine's
 paths. An existing installation is replaced only if it was installed by this script (marker file).
 """
 import os, shutil, sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(ROOT, "skill", "musicears")
+NAME = "claude-music"
+SRC = os.path.join(ROOT, "skill", NAME)
 MARK = ".installed_from"
 
 
@@ -25,7 +26,7 @@ def main():
     base = os.path.join(os.path.expanduser("~"), ".claude", "skills")
     if "--dest" in args:
         base = os.path.abspath(args[args.index("--dest") + 1])
-    dest = os.path.join(base, "musicears")
+    dest = os.path.join(base, NAME)
     if os.path.exists(dest):
         if not os.path.exists(os.path.join(dest, MARK)):
             raise SystemExit(f"{dest} exists and was not installed by this script; remove it yourself first")

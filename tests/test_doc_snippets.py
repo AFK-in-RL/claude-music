@@ -5,7 +5,7 @@ from musicears.compose import Score, theory as th, patterns as pt
 from musicears.compose.check import check
 from musicears.paths import ROOT
 
-REF = os.path.join(ROOT, "skill", "musicears", "references")
+REF = os.path.join(ROOT, "skill", "claude-music", "references")
 
 
 def _blocks(path):

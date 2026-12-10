@@ -1,9 +1,9 @@
 ---
-name: musicears
+name: claude-music
 description: Listen to and compose music. Turns audio (wav/mp3/mp4) into a text report and pictures Claude can read (tempo, meter, key, chords, notes per instrument, instrument tags, repeated sections) and lets Claude write multi-part scores in Python, render them with real instrument sounds, mix them, and check the result by listening back. Use this whenever the user shares or names an audio or video file with music, asks what a song or recording sounds like, its tempo, key, chords, melody, instruments, structure or arrangement, wants a transcription or a MIDI of a recording, or asks Claude to compose, arrange, orchestrate, harmonise, re-style or produce music of any kind (orchestral or film score, Japanese traditional or min'yo, jazz or big band, pop or electronic, marches, songs, game music), even if they do not mention tools, MIDI or this skill.
 ---
 
-# musicears: listening to and writing music
+# Claude Music: listening to and writing music
 
 You cannot hear. This skill gives you two instruments that make up for it:
 
